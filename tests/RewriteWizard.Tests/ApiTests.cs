@@ -31,7 +31,7 @@ public class ApiTests
         context.Response.ContentType = status == 200 ? "text/event-stream" : "application/json";
         context.Response.OutputStream.Write(Encoding.UTF8.GetBytes(reply));
         context.Response.Close();
-        try { await call; } catch (ClaudeException) { }
+        try { await call; } catch (AiException) { }
         return (body, beta, () => call);
     }
 
@@ -60,13 +60,13 @@ public class ApiTests
     public async Task Never_returns_partial_text(string stop, string expected)
     {
         var (_, _, result) = await Call("claude-opus-5-6", 200, Stream("half", stop));
-        Assert.Contains(expected, (await Assert.ThrowsAsync<ClaudeException>(result)).Message);
+        Assert.Contains(expected, (await Assert.ThrowsAsync<AiException>(result)).Message);
     }
 
     [Fact]
     public async Task Explains_a_bad_key()
     {
         var (_, _, result) = await Call("claude-opus-5-6", 401, """{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}""");
-        Assert.Contains("did not accept", (await Assert.ThrowsAsync<ClaudeException>(result)).Message);
+        Assert.Contains("did not accept", (await Assert.ThrowsAsync<AiException>(result)).Message);
     }
 }

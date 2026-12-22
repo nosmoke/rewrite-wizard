@@ -16,15 +16,16 @@ public partial class MenuWindow : Window
     /// <summary>Raised after the menu has closed.</summary>
     public event Action<WritingAction>? Chosen;
 
-    public MenuWindow(IReadOnlyList<WritingAction> actions, string text)
+    public MenuWindow(IReadOnlyList<WritingAction> actions, string text, string assistant)
     {
         InitializeComponent();
         _hasText = !string.IsNullOrWhiteSpace(text);
-        AskHint.Text = _hasText ? "Describe a change, or pick one below" : "Ask Claude anything";
+        AskHint.Text = _hasText ? "Describe a change, or pick one below" : $"Ask {assistant} anything";
         List.ItemsSource = actions.Select((a, i) => new Row(i < 9 ? $"{i + 1}" : "", a)).ToList();
         if (!_hasText)
         {
             List.Visibility = Visibility.Collapsed;
+            Empty.Text = $"No text is selected. You can still ask {assistant} something above.";
             Empty.Visibility = Visibility.Visible;
         }
         SourceInitialized += (_, _) => WindowTools.RoundCorners(new System.Windows.Interop.WindowInteropHelper(this).Handle);

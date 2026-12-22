@@ -1,6 +1,6 @@
 namespace RewriteWizard.Core;
 
-/// <summary>What happens with Claude's answer.</summary>
+/// <summary>What happens with the answer.</summary>
 public enum OutputMode
 {
     /// <summary>Paste it over the selection straight away.</summary>

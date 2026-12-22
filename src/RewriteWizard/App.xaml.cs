@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using RewriteWizard.Core;
+using RewriteWizard.Core.OpenAi;
 using RewriteWizard.Native;
 using RewriteWizard.Services;
 using RewriteWizard.Windows;
@@ -15,6 +16,13 @@ public partial class App : Application
     // Not in the install folder, which is replaced by updates.
     private static readonly string DataFolder =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rewrite Wizard");
+
+    /// <summary>One for the whole app, because only one renewal of the sign-in may run at a time.</summary>
+    internal static ChatGptSession ChatGpt => field ??= new(new ChatGptStore(DataFolder), OpenAiServer);
+
+    // The desktop tests stand in for OpenAI. Only an address on this computer is accepted.
+    private static OpenAiEndpoints? OpenAiServer =>
+        Environment.GetEnvironmentVariable("REWRITE_WIZARD_TEST_SERVER") is { Length: > 0 } address ? OpenAiEndpoints.ForTests(address) : null;
 
     private readonly SettingsStore _store = new(DataFolder);
     private readonly UpdateService _updates = new();
@@ -37,7 +45,9 @@ public partial class App : Application
         VelopackApp.Build().OnBeforeUninstallFastCallback(_ =>
         {
             Autostart.Enabled = false;
-            KeyVault.Delete();
+            KeyVault.Delete(KeyVault.Claude);
+            KeyVault.Delete(KeyVault.OpenAi);
+            new ChatGptStore(DataFolder).Delete();
         }).Run();
 
         using var single = new Mutex(true, @"Local\RewriteWizard", out var first);
@@ -136,7 +146,7 @@ public partial class App : Application
             return;
         }
         if (await CaptureAsync() is not { } selection) return;
-        _menu = new MenuWindow([.. Settings.Actions.Where(a => a.Enabled)], selection.Text);
+        _menu = new MenuWindow([.. Settings.Actions.Where(a => a.Enabled)], selection.Text, Settings.AssistantName);
         _menu.Closed += (_, _) => _menu = null;
         _menu.Chosen += action =>
         {
@@ -155,19 +165,23 @@ public partial class App : Application
 
     // ---- Actions ----
 
-    internal static IClaudeClient CreateClient(AppSettings settings, string? key = null)
+    internal static IAiClient CreateClient(AppSettings settings, string? key = null)
     {
+        if (settings.Connection == ConnectionKind.ChatGptPlan)
+            return ChatGpt.SignedIn ? new OpenAiClient(ChatGpt) : throw new AiException("Open Settings and choose Continue with ChatGPT first.");
         if (settings.Connection == ConnectionKind.ClaudeCode)
         {
             var path = ClaudeCodeClient.Find()
-                ?? throw new ClaudeException("Claude Code was not found on this PC. Install it, then try again.");
+                ?? throw new AiException("Claude Code was not found on this PC. Install it, then try again.");
             return new ClaudeCodeClient(path, Path.Combine(Path.GetTempPath(), "RewriteWizard"));
         }
-        key ??= KeyVault.Read();
-        return string.IsNullOrWhiteSpace(key) ? throw new ClaudeException("Add your Claude API key in Settings first.") : new ApiClaudeClient(key.Trim());
+        var openAi = settings.Connection == ConnectionKind.OpenAiKey;
+        key ??= KeyVault.Read(openAi ? KeyVault.OpenAi : KeyVault.Claude);
+        if (string.IsNullOrWhiteSpace(key)) throw new AiException($"Add your {(openAi ? "OpenAI" : "Claude")} API key in Settings first.");
+        return openAi ? new OpenAiClient(key.Trim(), OpenAiServer) : new ApiClaudeClient(key.Trim());
     }
 
-    private async Task<Answer> AskClaudeAsync(WritingAction action, Selection selection, IProgress<string>? progress, CancellationToken cancel)
+    private async Task<Answer> AskAsync(WritingAction action, Selection selection, IProgress<string>? progress, CancellationToken cancel)
     {
         // An explanation or summary is only shown, so the original formatting has no place in it.
         var formatted = Settings.KeepFormatting && action.Output != OutputMode.Window ? selection.Formatted : null;
@@ -195,13 +209,13 @@ public partial class App : Application
         busy.Show();
         try
         {
-            var result = await AskClaudeAsync(action, selection, null, job.Token);
+            var result = await AskAsync(action, selection, null, job.Token);
             busy.Close();
             if (!await SelectionService.PasteAsync(selection.Window, result))
                 ShowResult(action, selection, result, "You moved to another window, so nothing was replaced.");
         }
         catch (OperationCanceledException) { }
-        catch (ClaudeException e) { _tray.Notify(action.Name + " did not work", e.Message); }
+        catch (AiException e) { _tray.Notify(action.Name + " did not work", e.Link is null ? e.Message : e.Message + " Click here to manage usage.", e.Link); }
         catch (InvalidOperationException e) { _tray.Notify(action.Name + " did not work", e.Message); }
         finally
         {
@@ -213,7 +227,7 @@ public partial class App : Application
     private void ShowResult(WritingAction action, Selection selection, Answer? ready, string? note)
     {
         var window = new ResultWindow(action.Name, canReplace: action.Output != OutputMode.Window && selection.Text.Length > 0,
-            (progress, cancel) => AskClaudeAsync(action, selection, progress, cancel), ready, note);
+            (progress, cancel) => AskAsync(action, selection, progress, cancel), ready, note);
         window.Accepted += async answer =>
         {
             window.Hide();
@@ -237,7 +251,7 @@ public partial class App : Application
     {
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(SettingsStore.Copy(Settings), KeyVault.Read() is not null);
+            _settingsWindow = new SettingsWindow(SettingsStore.Copy(Settings));
             _settingsWindow.Closed += (_, _) =>
             {
                 _settingsWindow = null;

@@ -13,8 +13,9 @@ public partial class ResultWindow : Window
     private CancellationTokenSource _cancel = new();
 
     private Answer? _answer;
+    private string? _link;
 
-    /// <summary>The user wants this pasted. It can differ from Claude's answer, since the box is editable.</summary>
+    /// <summary>The user wants this pasted. It can differ from the answer, since the box is editable.</summary>
     public event Action<Answer>? Accepted;
 
     public ResultWindow(string title, bool canReplace, Func<IProgress<string>, CancellationToken, Task<Answer>> ask, Answer? ready, string? note)
@@ -31,6 +32,10 @@ public partial class ResultWindow : Window
         };
         Closed += (_, _) => _cancel.Cancel();
         Retry.Click += (_, _) => _ = LoadAsync();
+        Usage.Click += (_, _) =>
+        {
+            if (_link is not null) TrayIcon.OpenLink(_link);
+        };
         Replace.Click += (_, _) => Accept();
         Copy.Click += async (_, _) =>
         {
@@ -74,6 +79,7 @@ public partial class ResultWindow : Window
         SetBusy(true);
         ShowNote(null);
         _answer = null;
+        ShowLink(null);
         Text.Clear();
         var progress = new Progress<string>(soFar =>
         {
@@ -86,7 +92,7 @@ public partial class ResultWindow : Window
             Finish(result);
         }
         catch (OperationCanceledException) { }
-        catch (ClaudeException e)
+        catch (AiException e)
         {
             if (cancel.IsCancellationRequested) return;
             SetBusy(false);
@@ -94,7 +100,15 @@ public partial class ResultWindow : Window
             Text.Clear();
             Replace.IsEnabled = Copy.IsEnabled = false;
             ShowNote(e.Message);
+            ShowLink(e.Link);
         }
+    }
+
+    private void ShowLink(string? link)
+    {
+        _link = link;
+        Usage.Visibility = link is null ? Visibility.Collapsed : Visibility.Visible;
+        Replace.Visibility = _canReplace && link is null ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Accept()

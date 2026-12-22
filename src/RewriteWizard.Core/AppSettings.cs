@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace RewriteWizard.Core;
 
-public enum ConnectionKind { ApiKey, ClaudeCode }
+/// <summary>ApiKey and ClaudeCode reach Claude. The other two reach ChatGPT.</summary>
+public enum ConnectionKind { ApiKey, ClaudeCode, ChatGptPlan, OpenAiKey }
 
 public enum ThemeChoice { SameAsWindows, Light, Dark }
 
@@ -13,11 +14,18 @@ public sealed class AppSettings
 {
     public const string DefaultQuickModel = "claude-haiku-5-5";
     public const string DefaultStrongModel = "claude-opus-5-6";
+    public const string DefaultOpenAiQuickModel = "gpt-6-luna";
+    public const string DefaultOpenAiStrongModel = "gpt-6.2-sol";
 
     public bool SetupDone { get; set; }
     public ConnectionKind Connection { get; set; } = ConnectionKind.ApiKey;
     public string QuickModel { get; set; } = DefaultQuickModel;
     public string StrongModel { get; set; } = DefaultStrongModel;
+    public string OpenAiQuickModel { get; set; } = DefaultOpenAiQuickModel;
+    public string OpenAiStrongModel { get; set; } = DefaultOpenAiStrongModel;
+    /// <summary>Empty means automatic: the app picks from the models that the ChatGPT plan offers.</summary>
+    public string ChatGptQuickModel { get; set; } = "";
+    public string ChatGptStrongModel { get; set; } = "";
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
@@ -28,13 +36,43 @@ public sealed class AppSettings
     public string SkippedVersion { get; set; } = "";
     public List<WritingAction> Actions { get; set; } = DefaultActions.Create();
 
-    public string ModelFor(WritingAction action) => action.Model == ModelChoice.Quick ? QuickModel : StrongModel;
+    /// <summary>The name to show for whoever answers.</summary>
+    [JsonIgnore] public string AssistantName => NameFor(Connection);
+
+    public static string NameFor(ConnectionKind connection) => connection is ConnectionKind.ApiKey or ConnectionKind.ClaudeCode ? "Claude" : "ChatGPT";
+
+    public string ModelFor(WritingAction action)
+    {
+        var (quick, strong) = ModelsFor(Connection);
+        return action.Model == ModelChoice.Quick ? quick : strong;
+    }
+
+    public (string Quick, string Strong) ModelsFor(ConnectionKind connection) => connection switch
+    {
+        ConnectionKind.ChatGptPlan => (ChatGptQuickModel, ChatGptStrongModel),
+        ConnectionKind.OpenAiKey => (OpenAiQuickModel, OpenAiStrongModel),
+        _ => (QuickModel, StrongModel),
+    };
+
+    public void ChooseModels(ConnectionKind connection, string quick, string strong)
+    {
+        switch (connection)
+        {
+            case ConnectionKind.ChatGptPlan: (ChatGptQuickModel, ChatGptStrongModel) = (quick, strong); break;
+            case ConnectionKind.OpenAiKey: (OpenAiQuickModel, OpenAiStrongModel) = (quick, strong); break;
+            default: (QuickModel, StrongModel) = (quick, strong); break;
+        }
+    }
 
     /// <summary>Fixes values that a hand-edited or older file can hold.</summary>
     public AppSettings Normalize()
     {
         if (string.IsNullOrWhiteSpace(QuickModel)) QuickModel = DefaultQuickModel;
         if (string.IsNullOrWhiteSpace(StrongModel)) StrongModel = DefaultStrongModel;
+        if (string.IsNullOrWhiteSpace(OpenAiQuickModel)) OpenAiQuickModel = DefaultOpenAiQuickModel;
+        if (string.IsNullOrWhiteSpace(OpenAiStrongModel)) OpenAiStrongModel = DefaultOpenAiStrongModel;
+        ChatGptQuickModel ??= "";
+        ChatGptStrongModel ??= "";
         if (string.IsNullOrWhiteSpace(Language1)) Language1 = "English";
         if (string.IsNullOrWhiteSpace(Language2)) Language2 = "Hebrew";
         MenuShortcut ??= "";

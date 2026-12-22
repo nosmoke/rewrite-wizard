@@ -112,7 +112,7 @@ public class PromptTests
     }
 
     [Fact]
-    public void Refuses_huge_selections() => Assert.Throws<ClaudeException>(() =>
+    public void Refuses_huge_selections() => Assert.Throws<AiException>(() =>
         PromptBuilder.Build(new(), DefaultActions.Ask("x", true), new string('a', PromptBuilder.MaxCharacters + 1)));
 }
 
@@ -127,7 +127,7 @@ public class ClaudeCodeTests
     [InlineData("", "error: unknown option '--safe-mode'", "too old")]
     [InlineData("[]", "", "stopped without")]
     public void Explains_failures(string output, string errors, string expected) =>
-        Assert.Contains(expected, Assert.Throws<ClaudeException>(() => ClaudeCodeClient.ReadResult(output, errors)).Message);
+        Assert.Contains(expected, Assert.Throws<AiException>(() => ClaudeCodeClient.ReadResult(output, errors)).Message);
 
     [Fact]
     public async Task Passes_text_through_and_hides_api_keys()

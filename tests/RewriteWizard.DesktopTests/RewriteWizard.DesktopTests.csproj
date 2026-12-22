@@ -8,5 +8,6 @@
     <ApplicationManifest>../../src/RewriteWizard/app.manifest</ApplicationManifest>
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
   </PropertyGroup>
+  <ItemGroup><Compile Include="../RewriteWizard.Tests/FakeOpenAi.cs" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/RewriteWizard/RewriteWizard.csproj" /></ItemGroup>
 </Project>

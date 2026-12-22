@@ -2,6 +2,17 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.3.0
+
+ChatGPT joins Claude. Choose either one under Settings > Connection.
+
+### New
+
+- Use your ChatGPT plan, with no API key. Choose "Continue with ChatGPT", sign in once in your browser, and requests count toward your plan's usage.
+- Use an OpenAI API key, billed per use.
+- Each connection has its own choice of models. With a ChatGPT plan, the list shows what your plan offers, and "Automatic" picks for you.
+- When a ChatGPT usage limit is reached, the app says so and links to your usage page.
+
 ## 0.2.0
 
 A new look, and your formatting stays.
