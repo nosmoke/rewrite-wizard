@@ -2,6 +2,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish it as soon as every test passes, without a draft to try first
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -56,3 +61,11 @@ jobs:
           }
           dotnet tool install -g vpk --version 1.2.161
           vpk upload github --outputDir Releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:GH_TOKEN --tag "v$env:VERSION" --releaseName "Rewrite Wizard $env:VERSION" --targetCommitish $env:GITHUB_SHA
+  publish:
+    if: inputs.publish
+    needs: [check, draft]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.check.outputs.version }}

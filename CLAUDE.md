@@ -15,7 +15,7 @@ Read `tests/BUGS.md` before changing an area it mentions. Never delete or weaken
 
 - Never put the user's text in logs, error files or command lines.
 - Write release notes and messages in the app in plain words.
-- Releases: raise `<Version>` in `Directory.Build.props`, add notes to `CHANGELOG.md`, then run the Release workflow. It makes a draft. Only the owner decides when a draft is published.
+- Releases: raise `<Version>` in `Directory.Build.props`, add notes to `CHANGELOG.md`, then run the Release workflow. It makes a draft to try out. The Publish workflow then publishes and tags that draft. Tick `publish` in the Release workflow to do both in one go. Publish a version only when the owner has said yes to that version.
 
 ## Roadmap
 

@@ -71,7 +71,7 @@ To release a new version:
 1. Set `<Version>` in `Directory.Build.props`.
 2. Add a section for it to `CHANGELOG.md`. The release fails without one.
 3. Run the **Release** workflow on GitHub, on the `main` branch. It runs every test and stops if one fails.
-4. Try the setup file from the draft release it makes, then publish the draft. GitHub tags the version when you do, for example `v0.1.0`.
+4. Try the setup file from the draft release it makes, then run the **Publish** workflow with the version number. It publishes the draft and GitHub tags the version, for example `v0.1.0`. To skip the trial, tick `publish` in step 3.
 
 Every fixed bug gets a test that would have caught it, listed in [tests/BUGS.md](tests/BUGS.md). A fix without one fails the build.
 
