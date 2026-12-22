@@ -40,6 +40,8 @@ Check "The taskbar shows the new icon after an update" {
     WaitFor { Test-Path "$home1\current\RewriteWizard.exe" } 'the old version is not installed'
     Start-Sleep 3
     StopApp
+    # Without settings, the app opens its window, which puts it on the taskbar.
+    Remove-Item $settings -ErrorAction SilentlyContinue
     $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Rewrite Wizard.lnk"
     Start-Process $shortcut
     Start-Sleep 6
