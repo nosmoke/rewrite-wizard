@@ -62,6 +62,21 @@ Check "An update keeps the settings" {
     Expect ((Get-Content $settings -Raw) -match 'Test language') 'the settings are gone'
     StopApp
 }
+Check "The installed app checks for new versions without the limited GitHub address" {
+    # GitHub answers only 60 requests per hour here for everyone who shares an internet address, so the app must not need it.
+    $hosts = "$env:WINDIR\System32\drivers\etc\hosts"
+    $before = Get-Content $hosts -Raw
+    try {
+        Add-Content $hosts "`r`n127.0.0.1 api.github.com"
+        '{"SetupDone":true}' | Set-Content $settings
+        Start-Process "$home1\current\RewriteWizard.exe" '--background'
+        # The first check comes after a minute, and its time is saved only when it worked.
+        foreach ($i in 1..90) { Start-Sleep 1; if ((Get-Content $settings -Raw) -match '"LastUpdateCheck":\s*"') { break } }
+        $problem = Get-Content "$(Split-Path $settings)\last-error.txt" -TotalCount 2 -ErrorAction SilentlyContinue
+        Expect ((Get-Content $settings -Raw) -match '"LastUpdateCheck":\s*"') "the check did not work: $problem"
+    }
+    finally { Set-Content $hosts $before -NoNewline; StopApp }
+}
 Check "Uninstalling removes the app and its startup entry" {
     if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
     Set-ItemProperty $run RewriteWizard 'test'

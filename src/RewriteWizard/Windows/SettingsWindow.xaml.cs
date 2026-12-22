@@ -188,9 +188,9 @@ public partial class SettingsWindow : Window
             if (_settings.SetupDone && !SaveAll()) return;
             Install.IsEnabled = Skip.IsEnabled = CheckNow.IsEnabled = false;
             try { await install(percent => Dispatcher.BeginInvoke(() => Version.Text = $"Downloading… {percent}%")); }
-            catch (Exception)
+            catch (Exception e)
             {
-                Version.Text = "The update could not be installed. Check your internet connection and try again.";
+                Version.Text = $"The update was not installed. {UpdateProblem.Explain(e)}";
                 Install.IsEnabled = Skip.IsEnabled = CheckNow.IsEnabled = true;
             }
         };

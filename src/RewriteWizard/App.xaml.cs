@@ -311,7 +311,7 @@ public partial class App : Application
         {
             // The daily check stays quiet, for example when the PC is offline.
             LogError(e);
-            return "Could not check for new versions. Check your internet connection and try again.";
+            return UpdateProblem.Explain(e);
         }
     }
 

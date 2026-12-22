@@ -2,6 +2,15 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.5.0
+
+Update checks that work, and less retyping.
+
+### Fixed
+
+- Checking for new versions could fail when many requests to GitHub came from your internet address. The app now checks in a way that has no such limit.
+- When a check for new versions fails, the message gives the real reason. It used to blame the internet connection every time.
+
 ## 0.4.0
 
 A better preview, and results that sound more like you.

@@ -11,3 +11,5 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | Before 0.1.0 | The app reported an old version number after a release. | The installed app has the right version |
 | 0.4.0 | After an update, the taskbar kept showing the old icon. | The taskbar shows the new icon after an update |
 | 0.4.0 | The same happened after running a newer setup file over an older version. | The taskbar shows the new icon after running a newer setup file |
+| 0.5.0 | Checking for new versions failed, because GitHub limits requests per internet address on the address that the app used. | The installed app checks for new versions without the limited GitHub address |
+| 0.5.0 | A refused check for new versions was blamed on the internet connection. | A_refused_update_check_does_not_blame_the_internet_connection |
