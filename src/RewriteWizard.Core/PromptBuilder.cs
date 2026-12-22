@@ -40,7 +40,7 @@ public static class PromptBuilder
     public static AiRequest Build(AppSettings settings, WritingAction action, string selectedText, bool formatted = false, FollowUp? followUp = null)
     {
         if (Math.Max(selectedText.Length, followUp?.Previous.Length ?? 0) > MaxCharacters)
-            throw new AiException($"The selection is too long. The limit is {MaxCharacters:N0} characters.");
+            throw new AiException(Tr("The selection is too long. The limit is {0} characters.", MaxCharacters.ToString("N0")));
         var model = settings.ModelFor(action);
         var quick = action.Model == ModelChoice.Quick;
         var style = action.MyStyle == true ? Style(settings) : "";

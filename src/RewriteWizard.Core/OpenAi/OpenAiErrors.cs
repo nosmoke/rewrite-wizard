@@ -20,18 +20,18 @@ internal static class OpenAiErrors
 
     public static AiException FromCode(string? code, string? message, int status, bool plan) => new((code, status) switch
     {
-        ("subscription_sharing_usage_limit_exceeded", _) => "Usage limit reached. Review your plan or this app's limit in ChatGPT settings.",
-        ("subscription_sharing_user_not_eligible", _) => "This ChatGPT account or workspace can't be used in other apps. Use an OpenAI API key or Claude instead.",
-        ("subscription_sharing_usage_unavailable" or "subscription_sharing_user_unavailable", _) => "ChatGPT could not check your plan right now. Try again shortly.",
-        ("subscription_sharing_invalid_user", _) => "ChatGPT no longer accepts this sign-in. Sign in again in Settings.",
-        ("insufficient_quota", _) => "Your OpenAI account has no credit left. Add credit there, or choose another connection in Settings.",
-        ("context_length_exceeded", _) => "The selection is too long for this model. Try a shorter one.",
-        ("model_not_found", _) or (_, 404) => "The chosen model is not available to you. Choose another one in Settings.",
-        (_, 401) => plan ? "ChatGPT no longer accepts this sign-in. Sign in again in Settings." : "OpenAI did not accept the API key. Check it in Settings.",
-        (_, 403) => plan ? "ChatGPT did not allow this. Your plan, workspace or country may not support use in other apps." : "This API key is not allowed to use the chosen model.",
-        (_, 429) => "You have reached a usage limit at OpenAI. Try again shortly.",
-        (_, >= 500) => "OpenAI had a problem. Try again shortly.",
-        _ => "OpenAI could not handle the request" + (string.IsNullOrWhiteSpace(message) ? "." : ": " + message[..Math.Min(message.Length, 300)]),
+        ("subscription_sharing_usage_limit_exceeded", _) => Tr("Usage limit reached. Review your plan or this app's limit in ChatGPT settings."),
+        ("subscription_sharing_user_not_eligible", _) => Tr("This ChatGPT account or workspace can't be used in other apps. Use an OpenAI API key or Claude instead."),
+        ("subscription_sharing_usage_unavailable" or "subscription_sharing_user_unavailable", _) => Tr("ChatGPT could not check your plan right now. Try again shortly."),
+        ("subscription_sharing_invalid_user", _) => Tr("ChatGPT no longer accepts this sign-in. Sign in again in Settings."),
+        ("insufficient_quota", _) => Tr("Your OpenAI account has no credit left. Add credit there, or choose another connection in Settings."),
+        ("context_length_exceeded", _) => Tr("The selection is too long for this model. Try a shorter one."),
+        ("model_not_found", _) or (_, 404) => Tr("The chosen model is not available to you. Choose another one in Settings."),
+        (_, 401) => plan ? Tr("ChatGPT no longer accepts this sign-in. Sign in again in Settings.") : Tr("OpenAI did not accept the API key. Check it in Settings."),
+        (_, 403) => plan ? Tr("ChatGPT did not allow this. Your plan, workspace or country may not support use in other apps.") : Tr("This API key is not allowed to use the chosen model."),
+        (_, 429) => Tr("You have reached a usage limit at OpenAI. Try again shortly."),
+        (_, >= 500) => Tr("OpenAI had a problem. Try again shortly."),
+        _ => string.IsNullOrWhiteSpace(message) ? Tr("OpenAI could not handle the request.") : Tr("OpenAI could not handle the request: {0}", message[..Math.Min(message.Length, 300)]),
     })
     {
         Link = code == "subscription_sharing_usage_limit_exceeded" ? OpenAiEndpoints.UsagePage : null,

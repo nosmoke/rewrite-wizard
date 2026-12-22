@@ -9,10 +9,10 @@ public static class UpdateProblem
     public static string Explain(Exception error) => error switch
     {
         HttpRequestException { StatusCode: HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests } =>
-            "GitHub is refusing requests from your internet address for now, because there were too many. Try again in an hour.",
-        HttpRequestException { StatusCode: { } code } => $"GitHub, where new versions are kept, answered with error {(int)code}. Try again later.",
+            Tr("GitHub is refusing requests from your internet address for now, because there were too many. Try again in an hour."),
+        HttpRequestException { StatusCode: { } code } => Tr("GitHub, where new versions are kept, answered with error {0}. Try again later.", (int)code),
         HttpRequestException or SocketException or OperationCanceledException or TimeoutException =>
-            "GitHub, where new versions are kept, could not be reached. Check your internet connection and try again.",
-        _ => $"Something went wrong: {error.Message}",
+            Tr("GitHub, where new versions are kept, could not be reached. Check your internet connection and try again."),
+        _ => Tr("Something went wrong: {0}", error.Message),
     };
 }

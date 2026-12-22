@@ -36,7 +36,7 @@ internal sealed class ChatGptStore(string folder) : IChatGptStore
         }
         catch (Exception e) when (e is CryptographicException or IOException or UnauthorizedAccessException)
         {
-            throw new AiException("The ChatGPT sign-in could not be saved on this PC: " + e.Message, e);
+            throw new AiException(Tr("The ChatGPT sign-in could not be saved on this PC: {0}", e.Message), e);
         }
     }
 

@@ -16,7 +16,7 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
 {
     private const string NewClient = "dynamic_agent_client", PlanScope = "chatgpt.tokens.use.direct", Resource = "https://api.openai.com/v1";
     private const string Scopes = "openid profile email offline_access resource.invoke " + PlanScope;
-    private const string Expired = "Your ChatGPT sign-in has ended. Open Settings and choose Continue with ChatGPT.";
+    private static string Expired => Tr("Your ChatGPT sign-in has ended. Open Settings and choose Continue with ChatGPT.");
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
@@ -60,13 +60,13 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
         if (back.TryGetValue("error", out var error))
         {
             throw new AiException(error == "access_denied"
-                ? "ChatGPT was not connected, because access was not allowed in the browser."
-                : $"ChatGPT refused the sign-in ({error}).");
+                ? Tr("ChatGPT was not connected, because access was not allowed in the browser.")
+                : Tr("ChatGPT refused the sign-in ({0}).", error));
         }
         var clientId = back.GetValueOrDefault("client_id") ?? known?.ClientId;
         var foreign = back.TryGetValue("iss", out var issuer) && issuer != Endpoints.Issuer;
         if (foreign || clientId is null or NewClient || !back.TryGetValue("code", out var code) || (known is not null && clientId != known.ClientId))
-            throw new AiException("The answer from ChatGPT was incomplete. Try again.");
+            throw new AiException(Tr("The answer from ChatGPT was incomplete. Try again."));
 
         await _oneAtATime.WaitAsync(cancel);
         try { await ExchangeAsync(draft with { ClientId = clientId }, code, verifier, nonce, listener.Address, cancel); }
@@ -84,17 +84,17 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
         using (reply)
         {
             if (status != HttpStatusCode.OK || Text(reply, "id_token") is not { } idToken || Text(reply, "access_token") is not { } access)
-                throw new AiException("ChatGPT did not complete the sign-in. Try again.");
+                throw new AiException(Tr("ChatGPT did not complete the sign-in. Try again."));
             var keys = await GetAsync(await DiscoverAsync("jwks_uri", cancel), cancel);
             var (subject, email) = IdToken.Check(idToken, keys, Endpoints.Issuer, clientId, nonce, DateTimeOffset.UtcNow);
             if (draft.Subject is not null && draft.Subject != subject)
-                throw new AiException("You signed in with a different ChatGPT account. Choose \"Use another account\" to switch.");
+                throw new AiException(Tr("You signed in with a different ChatGPT account. Choose \"Use another account\" to switch."));
             // Remembered even without permission to use the plan, so that the next try can ask again.
             var account = draft with { Subject = subject, Email = email };
             if (!(Text(reply, "scope") ?? "").Split(' ').Contains(PlanScope) || Text(reply, "refresh_token") is not { } refresh)
             {
                 Keep(account.WithoutTokens() with { PlanRefused = true });
-                throw new AiException("You are signed in, but ChatGPT did not allow the use of your plan. Your plan or workspace may not support it. You can use an OpenAI API key instead.");
+                throw new AiException(Tr("You are signed in, but ChatGPT did not allow the use of your plan. Your plan or workspace may not support it. You can use an OpenAI API key instead."));
             }
             Keep(account with { AccessToken = access, RefreshToken = refresh, ExpiresAt = Expiry(reply), PlanRefused = false });
             _models = null;
@@ -109,7 +109,7 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
         await _oneAtATime.WaitAsync(cancel);
         try
         {
-            if (Account is not { RefreshToken: { } refresh, ClientId: { } clientId } account) throw new AiException("Connect ChatGPT in Settings first.");
+            if (Account is not { RefreshToken: { } refresh, ClientId: { } clientId } account) throw new AiException(Tr("Connect ChatGPT in Settings first."));
             if (account.AccessToken is { } current && current != rejected && account.ExpiresAt > DateTimeOffset.UtcNow.AddMinutes(2)) return current;
             // Not cancelled halfway, which could lose the new refresh token.
             var (status, reply) = await PostAsync(Endpoints.Token, new()
@@ -129,7 +129,7 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
                     Keep(account.WithoutTokens());
                     throw new AiException(Expired);
                 }
-                throw new AiException("ChatGPT could not renew your sign-in right now. Try again shortly.");
+                throw new AiException(Tr("ChatGPT could not renew your sign-in right now. Try again shortly."));
             }
         }
         finally { _oneAtATime.Release(); }
@@ -173,11 +173,11 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
             var models = json.RootElement.GetProperty("models").EnumerateArray()
                 .Where(m => Text(m, "visibility") == "list" && Text(m, "slug") is not null)
                 .Select(m => new ChatGptModel(Text(m, "slug")!, Text(m, "display_name") ?? Text(m, "slug")!)).ToList();
-            return models.Count > 0 ? _models = models : throw new AiException("ChatGPT offers no models for this account.");
+            return models.Count > 0 ? _models = models : throw new AiException(Tr("ChatGPT offers no models for this account."));
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            throw new AiException("ChatGPT's list of models could not be read.", e);
+            throw new AiException(Tr("ChatGPT's list of models could not be read."), e);
         }
     }
 
@@ -203,7 +203,7 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
             if (Text(json, name) is { } address && Endpoints.Trusts(address)) return address;
         }
         catch (JsonException) { }
-        throw new AiException("ChatGPT's sign-in service gave an unexpected answer. Try again later.");
+        throw new AiException(Tr("ChatGPT's sign-in service gave an unexpected answer. Try again later."));
     }
 
     private static async Task<string> GetAsync(string address, CancellationToken cancel)
@@ -211,7 +211,7 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
         using var request = new HttpRequestMessage(HttpMethod.Get, address);
         using var response = await SendAsync(request, cancel);
         return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync(cancel)
-            : throw new AiException("ChatGPT's sign-in service is not available right now. Try again shortly.");
+            : throw new AiException(Tr("ChatGPT's sign-in service is not available right now. Try again shortly."));
     }
 
     private static async Task<(HttpStatusCode Status, JsonDocument? Reply)> PostAsync(string address, Dictionary<string, string> fields, CancellationToken cancel)
@@ -225,8 +225,8 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
     private static async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
     {
         try { return await Http.SendAsync(request, cancel); }
-        catch (HttpRequestException e) { throw new AiException("Could not reach ChatGPT. Check your internet connection.", e); }
-        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException("ChatGPT took too long to answer. Try again.", e); }
+        catch (HttpRequestException e) { throw new AiException(Tr("Could not reach ChatGPT. Check your internet connection."), e); }
+        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException(Tr("ChatGPT took too long to answer. Try again."), e); }
     }
 
     private static DateTimeOffset Expiry(JsonDocument? reply) => DateTimeOffset.UtcNow.AddSeconds(

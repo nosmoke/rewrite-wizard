@@ -34,7 +34,7 @@ public sealed partial class ClaudeCodeClient(string executable, string workFolde
 
     public async Task<string> CompleteAsync(AiRequest request, IProgress<string>? progress, CancellationToken cancel)
     {
-        if (!SafeModel().IsMatch(request.Model)) throw new AiException("The model name in Settings is not valid.");
+        if (!SafeModel().IsMatch(request.Model)) throw new AiException(Tr("The model name in Settings is not valid."));
         // An empty folder, so that no project files or instructions are picked up.
         Directory.CreateDirectory(workFolder);
         var systemFile = Path.Combine(workFolder, $"system-{Guid.NewGuid():N}.txt");
@@ -57,8 +57,8 @@ public sealed partial class ClaudeCodeClient(string executable, string workFolde
             await process.WaitForExitAsync(timeout.Token);
             return ReadResult(await output, await errors);
         }
-        catch (Win32Exception e) { throw new AiException("Claude Code could not be started.", e); }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new AiException("Claude Code took too long to answer. Try again."); }
+        catch (Win32Exception e) { throw new AiException(Tr("Claude Code could not be started."), e); }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { throw new AiException(Tr("Claude Code took too long to answer. Try again.")); }
         finally
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
@@ -97,15 +97,15 @@ public sealed partial class ClaudeCodeClient(string executable, string workFolde
             var failed = root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
             if (!failed && result.Trim().Length > 0) return result;
             if (new[] { "sign in", "signed in", "/login", "log in", "authenticat" }.Any(w => result.Contains(w, StringComparison.OrdinalIgnoreCase)))
-                throw new AiException("Claude Code is not signed in. Open a terminal, run \"claude\" and sign in, then try again.");
-            throw new AiException(result.Length > 0 ? "Claude Code: " + result : "Claude Code returned an empty answer. Try again.");
+                throw new AiException(Tr("Claude Code is not signed in. Open a terminal, run \"claude\" and sign in, then try again."));
+            throw new AiException(result.Length > 0 ? "Claude Code: " + result : Tr("Claude Code returned an empty answer. Try again."));
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)
         {
             var detail = errors.Trim();
             if (detail.Contains("unknown option", StringComparison.OrdinalIgnoreCase))
-                throw new AiException("Your Claude Code is too old. Run \"claude update\" in a terminal, then try again.", e);
-            throw new AiException("Claude Code stopped without an answer. " + detail[..Math.Min(detail.Length, 300)], e);
+                throw new AiException(Tr("Your Claude Code is too old. Run \"claude update\" in a terminal, then try again."), e);
+            throw new AiException(Tr("Claude Code stopped without an answer.") + " " + detail[..Math.Min(detail.Length, 300)], e);
         }
     }
 }

@@ -17,19 +17,19 @@ public partial class SettingsWindow : Window
     /// <summary>The position of the What's new page.</summary>
     public const int WhatsNewPage = 5;
 
-    private static readonly (string Id, string Name)[] Models =
+    private static (string Id, string Name)[] Models =>
     [
-        ("claude-haiku-5-5", "Haiku 5.5, fastest and cheapest"),
-        ("claude-sonnet-5-6", "Sonnet 5.6, in between"),
-        ("claude-opus-5-6", "Opus 5.6, best writing"),
+        ("claude-haiku-5-5", Tr("Haiku 5.5, fastest and cheapest")),
+        ("claude-sonnet-5-6", Tr("Sonnet 5.6, in between")),
+        ("claude-opus-5-6", Tr("Opus 5.6, best writing")),
     ];
 
-    private static readonly (string Id, string Name)[] OpenAiModels =
+    private static (string Id, string Name)[] OpenAiModels =>
     [
-        ("gpt-6-luna", "GPT-6 Luna, fastest and cheapest"),
-        ("gpt-6.1-terra", "GPT-6.1 Terra, in between"),
-        ("gpt-6.2-sol", "GPT-6.2 Sol, for everyday work"),
-        ("gpt-6.3-astra", "GPT-6.3 Astra, most capable and most expensive"),
+        ("gpt-6-luna", Tr("GPT-6 Luna, fastest and cheapest")),
+        ("gpt-6.1-terra", Tr("GPT-6.1 Terra, in between")),
+        ("gpt-6.2-sol", Tr("GPT-6.2 Sol, for everyday work")),
+        ("gpt-6.3-astra", Tr("GPT-6.3 Astra, most capable and most expensive")),
     ];
 
     private readonly AppSettings _settings;
@@ -45,6 +45,8 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings)
     {
         InitializeComponent();
+        UiLanguage.Apply(this);
+        foreach (var box in new[] { Samples, WordsToUse, WordsToAvoid, Language1, Language2, ActionName, Instruction }) UiLanguage.FollowText(box);
         // Fits small laptop screens.
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 24);
@@ -57,8 +59,8 @@ public partial class SettingsWindow : Window
         }).IsChecked = true;
         foreach (var choice in new[] { UseKey, UseCode, UsePlan, UseOpenAi }) choice.Checked += (_, _) => ShowConnection();
         static string Hint(bool saved) => saved
-            ? "A key is saved in Windows Credential Manager. Enter a new one only to replace it."
-            : "It is stored in Windows Credential Manager on this PC.";
+            ? Tr("A key is saved in Windows Credential Manager. Enter a new one only to replace it.")
+            : Tr("It is stored in Windows Credential Manager on this PC.");
         KeyHint.Text = Hint(_hasKey);
         OpenAiKeyHint.Text = Hint(_hasOpenAiKey);
         GetOpenAiKey.Click += (_, _) => TrayIcon.OpenLink("https://platform.openai.com/api-keys");
@@ -80,16 +82,16 @@ public partial class SettingsWindow : Window
             ShowMessage(problem);
             RefreshList();
         };
-        AddChoices(Output, (OutputMode.Replace, "Replace it straight away"), (OutputMode.Preview, "Show a preview first"),
-            (OutputMode.Window, "Only show the result"));
-        AddChoices(ActionModel, (ModelChoice.Quick, "The quick model"), (ModelChoice.Strong, "The rewriting model"));
+        AddChoices(Output, (OutputMode.Replace, Tr("Replace it straight away")), (OutputMode.Preview, Tr("Show a preview first")),
+            (OutputMode.Window, Tr("Only show the result")));
+        AddChoices(ActionModel, (ModelChoice.Quick, Tr("The quick model")), (ModelChoice.Strong, Tr("The rewriting model")));
         List.ItemsSource = _actions;
         List.SelectionChanged += (_, _) => ShowAction();
         ActionName.LostFocus += (_, _) => RefreshList();
         List.SelectedIndex = 0;
         Add.Click += (_, _) =>
         {
-            _actions.Add(new WritingAction { Name = "New action", MyStyle = true, Instruction = "Describe what should be done with the text." });
+            _actions.Add(new WritingAction { Name = Tr("New action"), MyStyle = true, Instruction = Tr("Describe what should be done with the text.") });
             List.SelectedIndex = _actions.Count - 1;
             List.ScrollIntoView(List.SelectedItem);
             ActionName.Focus();
@@ -104,24 +106,27 @@ public partial class SettingsWindow : Window
         Samples.Text = settings.StyleSamples;
         WordsToUse.Text = settings.WordsToUse;
         WordsToAvoid.Text = settings.WordsToAvoid;
+        // Each language is written in itself, so that it can always be found.
+        AddChoices(AppLanguage, (LanguageChoice.SameAsWindows, Tr("Same as Windows")), (LanguageChoice.English, "English"), (LanguageChoice.Hebrew, "עברית"));
+        AppLanguage.SelectedIndex = (int)settings.AppLanguage;
         Language1.Text = settings.Language1;
         Language2.Text = settings.Language2;
         StartWithWindows.IsChecked = settings.SetupDone ? Autostart.Enabled : true;
         KeepFormatting.IsChecked = settings.KeepFormatting;
         DailyCheck.IsChecked = settings.Updates == UpdateMode.AskDaily;
-        Version.Text = $"You have version {UpdateService.CurrentVersion}.";
+        Version.Text = Tr("You have version {0}.", UpdateService.CurrentVersion);
         Skip.Click += (_, _) => _skip?.Invoke();
         Install.Click += async (_, _) =>
         {
             if (_install is not null) await _install();
         };
         CheckNow.Click += async (_, _) => await CheckNowAsync();
-        foreach (var release in ReleaseNotes.BuiltIn()) Releases.Children.Add(ReleaseCard(release));
+        foreach (var release in ReleaseNotes.BuiltIn(Texts.IsHebrew)) Releases.Children.Add(ReleaseCard(release));
 
         // The icon file holds several sizes. The largest one stays sharp.
         Logo.Source = BitmapDecoder.Create(new Uri("pack://application:,,,/icon.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
             .Frames.MaxBy(f => f.PixelWidth);
-        AboutVersion.Text = $"Version {UpdateService.CurrentVersion}";
+        AboutVersion.Text = Tr("Version {0}", UpdateService.CurrentVersion);
         SourceCode.Click += (_, _) => TrayIcon.OpenLink(UpdateService.Repository);
         ReportProblem.Click += (_, _) => TrayIcon.OpenLink(UpdateService.Repository + "/issues/new");
         CopyDetails.Click += async (_, _) => await CopyDetailsAsync();
@@ -160,7 +165,7 @@ public partial class SettingsWindow : Window
     private async Task CheckNowAsync()
     {
         CheckNow.IsEnabled = false;
-        Version.Text = "Checking…";
+        Version.Text = Tr("Checking…");
         try
         {
             if (await ((App)Application.Current).CheckForUpdatesAsync(asked: true) is { } answer) Version.Text = answer;
@@ -171,8 +176,8 @@ public partial class SettingsWindow : Window
     /// <summary>Shows a version that can be installed, with its notes.</summary>
     public void ShowUpdate(string version, string notes, Func<Action<int>, Task> install)
     {
-        Version.Text = $"Version {version} is ready to install. You have {UpdateService.CurrentVersion}.";
-        UpdateTitle.Text = $"Version {version}";
+        Version.Text = Tr("Version {0} is ready to install. You have {1}.", version, UpdateService.CurrentVersion);
+        UpdateTitle.Text = Tr("Version {0}", version);
         UpdateNotes.Children.Clear();
         AddNotes(UpdateNotes, ReleaseNotes.Parse(notes));
         UpdateCard.Visibility = Visibility.Visible;
@@ -180,17 +185,17 @@ public partial class SettingsWindow : Window
         {
             ((App)Application.Current).SkipVersion(version);
             UpdateCard.Visibility = Visibility.Collapsed;
-            Version.Text = $"Version {version} is skipped. You have {UpdateService.CurrentVersion}.";
+            Version.Text = Tr("Version {0} is skipped. You have {1}.", version, UpdateService.CurrentVersion);
         };
         _install = async () =>
         {
             // The app restarts, which would lose changes made in this window.
             if (_settings.SetupDone && !SaveAll()) return;
             Install.IsEnabled = Skip.IsEnabled = CheckNow.IsEnabled = false;
-            try { await install(percent => Dispatcher.BeginInvoke(() => Version.Text = $"Downloading… {percent}%")); }
+            try { await install(percent => Dispatcher.BeginInvoke(() => Version.Text = Tr("Downloading… {0}%", percent))); }
             catch (Exception e)
             {
-                Version.Text = $"The update was not installed. {UpdateProblem.Explain(e)}";
+                Version.Text = Tr("The update was not installed.") + " " + UpdateProblem.Explain(e);
                 Install.IsEnabled = Skip.IsEnabled = CheckNow.IsEnabled = true;
             }
         };
@@ -199,12 +204,12 @@ public partial class SettingsWindow : Window
     private static Border ReleaseCard(ReleaseNote release)
     {
         var title = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 4) };
-        title.Children.Add(new TextBlock { Text = $"Version {release.Version}", FontSize = 16, FontWeight = FontWeights.SemiBold });
+        title.Children.Add(new TextBlock { Text = Tr("Version {0}", release.Version), FontSize = 16, FontWeight = FontWeights.SemiBold });
         if (release.Version == UpdateService.CurrentVersion)
         {
             var badge = new Border { CornerRadius = new(10), Padding = new(10, 2, 10, 2), Margin = new(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             badge.SetResourceReference(Border.BackgroundProperty, "WizardHover");
-            badge.Child = new TextBlock { Text = "You have this version", FontSize = 12, FontWeight = FontWeights.SemiBold };
+            badge.Child = new TextBlock { Text = Tr("You have this version"), FontSize = 12, FontWeight = FontWeights.SemiBold };
             title.Children.Add(badge);
         }
         var content = new StackPanel();
@@ -243,7 +248,7 @@ public partial class SettingsWindow : Window
         try
         {
             await ClipboardAccess.WriteTextAsync(new(details), temporary: false);
-            ShowMessage("Copied. Paste it into your problem report.");
+            ShowMessage(Tr("Copied. Paste it into your problem report."));
         }
         catch (InvalidOperationException e) { ShowMessage(e.Message); }
     }
@@ -298,7 +303,7 @@ public partial class SettingsWindow : Window
         var connection = ChosenConnection;
         (string Id, string Name)[] models = connection switch
         {
-            ConnectionKind.ChatGptPlan => [("", "Automatic"), .. (fromPlan ?? []).Select(m => (m.Id, m.Name))],
+            ConnectionKind.ChatGptPlan => [("", Tr("Automatic")), .. (fromPlan ?? []).Select(m => (m.Id, m.Name))],
             ConnectionKind.OpenAiKey => OpenAiModels,
             _ => Models,
         };
@@ -338,9 +343,9 @@ public partial class SettingsWindow : Window
         SignInOther.Visibility = When(!connected && !waiting && account?.ClientId is not null);
         CancelSignIn.Visibility = When(waiting);
         ManageUsage.Visibility = SignOut.Visibility = When(connected && !waiting);
-        PlanStatus.Text = status ?? (waiting ? "Finish signing in in your browser, then come back here."
-            : connected ? "✓  Using ChatGPT plan" + (account!.Email is { } email ? $", connected as {email}" : "")
-            : "Not connected yet.");
+        PlanStatus.Text = status ?? (waiting ? Tr("Finish signing in in your browser, then come back here.")
+            : connected ? (account!.Email is { } email ? Tr("✓  Using ChatGPT plan, connected as {0}", email) : Tr("✓  Using ChatGPT plan"))
+            : Tr("Not connected yet."));
     }
 
     private async Task SignInAsync(bool another)
@@ -351,9 +356,9 @@ public partial class SettingsWindow : Window
         ShowPlan();
         string? problem = null;
         try { await App.ChatGpt.SignInAsync(TrayIcon.OpenLink, another, cancel.Token); }
-        catch (OperationCanceledException) { problem = "The sign-in was cancelled."; }
+        catch (OperationCanceledException) { problem = Tr("The sign-in was cancelled."); }
         catch (AiException e) { problem = e.Message; }
-        catch (Win32Exception) { problem = "Your browser could not be opened."; }
+        catch (Win32Exception) { problem = Tr("Your browser could not be opened."); }
         _signIn = null;
         if (!IsVisible) return;
         ShowPlan(problem);
@@ -370,7 +375,7 @@ public partial class SettingsWindow : Window
         {
             var confirmed = await App.ChatGpt.SignOutAsync();
             FirstUse.Visibility = Visibility.Collapsed;
-            ShowPlan(confirmed ? "Signed out." : "Signed out on this PC, but OpenAI could not be told. You can also disconnect Rewrite Wizard in your ChatGPT settings.");
+            ShowPlan(confirmed ? Tr("Signed out.") : Tr("Signed out on this PC, but OpenAI could not be told. You can also disconnect Rewrite Wizard in your ChatGPT settings."));
         }
         catch (AiException e) { ShowPlan(e.Message); }
         finally { SignOut.IsEnabled = true; }
@@ -406,7 +411,7 @@ public partial class SettingsWindow : Window
         if (UseCode.IsChecked == true)
         {
             var found = ClaudeCodeClient.Find() is not null;
-            CodeStatus.Text = found ? "✓  Claude Code was found on this PC." : "Claude Code was not found on this PC.";
+            CodeStatus.Text = found ? Tr("✓  Claude Code was found on this PC.") : Tr("Claude Code was not found on this PC.");
             GetCode.Visibility = found ? Visibility.Collapsed : Visibility.Visible;
         }
     }
@@ -438,7 +443,7 @@ public partial class SettingsWindow : Window
         var index = List.SelectedIndex;
         _actions.Remove(action);
         List.SelectedIndex = Math.Min(index, _actions.Count - 1);
-        ShowMessage($"\"{action.Name}\" is deleted once you save.");
+        ShowMessage(Tr("\"{0}\" is deleted once you save.", action.Name));
     }
 
     private void ResetSelected()
@@ -446,6 +451,7 @@ public partial class SettingsWindow : Window
         if (Selected is not { } action) return;
         var index = List.SelectedIndex;
         var original = DefaultActions.Create().Single(a => a.Id == action.Id);
+        DefaultActions.TranslateNames([original], Texts.IsHebrew);
         original.MyStyle = DefaultActions.UsesStyle(original.Id);
         _actions[index] = original;
         List.SelectedIndex = index;
@@ -462,6 +468,7 @@ public partial class SettingsWindow : Window
         _settings.StyleSamples = Samples.Text.Trim();
         _settings.WordsToUse = WordsToUse.Text.Trim();
         _settings.WordsToAvoid = WordsToAvoid.Text.Trim();
+        _settings.AppLanguage = (LanguageChoice)((ComboBoxItem)AppLanguage.SelectedItem).Tag;
         _settings.Language1 = Language1.Text.Trim();
         _settings.Language2 = Language2.Text.Trim();
         _settings.KeepFormatting = KeepFormatting.IsChecked == true;
@@ -475,7 +482,7 @@ public partial class SettingsWindow : Window
         Test.IsEnabled = false;
         Collect();
         var assistant = _settings.AssistantName;
-        ShowTest($"Asking {assistant}…");
+        ShowTest(Tr("Asking {0}…", assistant));
         try
         {
             var client = App.CreateClient(_settings, _settings.Connection == ConnectionKind.OpenAiKey ? NewOpenAiKey : NewKey);
@@ -485,7 +492,7 @@ public partial class SettingsWindow : Window
                 var action = new WritingAction { Instruction = "Correct the spelling.", Model = model };
                 await client.CompleteAsync(PromptBuilder.Build(_settings, action, "It wroks."), null, default);
             }
-            ShowTest($"{assistant} answered. The connection works.");
+            ShowTest(Tr("{0} answered. The connection works.", assistant));
         }
         catch (AiException e) { ShowTest(e.Message); }
         finally { Test.IsEnabled = true; }
@@ -497,20 +504,20 @@ public partial class SettingsWindow : Window
         Collect();
         if (_actions.Any(a => string.IsNullOrWhiteSpace(a.Name) || string.IsNullOrWhiteSpace(a.Instruction)))
         {
-            ShowMessage("Every action needs a name and an instruction.");
+            ShowMessage(Tr("Every action needs a name and an instruction."));
             return false;
         }
-        var clashes = Shortcut.FindDuplicates([("Menu", _settings.MenuShortcut), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
+        var clashes = Shortcut.FindDuplicates([(Tr("Menu"), _settings.MenuShortcut), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
         if (clashes.Count > 0)
         {
-            ShowMessage("Used more than once: " + string.Join("; ", clashes));
+            ShowMessage(Tr("Used more than once: {0}", string.Join("; ", clashes)));
             return false;
         }
         var missing = _settings.Connection switch
         {
-            ConnectionKind.ApiKey when NewKey is null && !_hasKey => "Enter your Claude API key, or choose another connection.",
-            ConnectionKind.OpenAiKey when NewOpenAiKey is null && !_hasOpenAiKey => "Enter your OpenAI API key, or choose another connection.",
-            ConnectionKind.ChatGptPlan when !App.ChatGpt.SignedIn => "Choose Continue with ChatGPT first, or pick another connection.",
+            ConnectionKind.ApiKey when NewKey is null && !_hasKey => Tr("Enter your {0} API key, or choose another connection.", "Claude"),
+            ConnectionKind.OpenAiKey when NewOpenAiKey is null && !_hasOpenAiKey => Tr("Enter your {0} API key, or choose another connection.", "OpenAI"),
+            ConnectionKind.ChatGptPlan when !App.ChatGpt.SignedIn => Tr("Choose Continue with ChatGPT first, or pick another connection."),
             _ => null,
         };
         if (missing is not null)
@@ -529,7 +536,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception e) when (e is Win32Exception or System.IO.IOException or UnauthorizedAccessException)
         {
-            ShowMessage("The settings could not be saved: " + e.Message);
+            ShowMessage(Tr("The settings could not be saved: {0}", e.Message));
             return false;
         }
         return true;

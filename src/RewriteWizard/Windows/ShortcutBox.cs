@@ -25,13 +25,14 @@ public sealed class ShortcutBox : TextBox
     {
         SetResourceReference(StyleProperty, typeof(TextBox));
         IsReadOnly = true;
-        ToolTip = "Click here, then press the keys. Backspace clears it.";
+        UiLanguage.FollowText(this);
+        ToolTip = Tr("Click here, then press the keys. Backspace clears it.");
         ShowValue();
         // Our own shortcuts would otherwise fire and never reach this box.
         GotKeyboardFocus += (_, _) =>
         {
             (Application.Current as App)?.SuspendHotkeys();
-            Text = "Press the keys…";
+            Text = Tr("Press the keys…");
         };
         LostKeyboardFocus += (_, _) =>
         {
@@ -40,7 +41,7 @@ public sealed class ShortcutBox : TextBox
         };
     }
 
-    private void ShowValue() => Text = string.IsNullOrEmpty(Shortcut) ? "None" : Shortcut;
+    private void ShowValue() => Text = string.IsNullOrEmpty(Shortcut) ? Tr("None") : Shortcut;
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {

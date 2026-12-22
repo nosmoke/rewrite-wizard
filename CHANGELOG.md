@@ -4,7 +4,13 @@ Each release needs a section here, written in plain words. The same text appears
 
 ## 0.5.0
 
-Update checks that work, and less retyping.
+The app speaks Hebrew, and update checks work.
+
+### New
+
+- The menu, the settings and the messages can also be shown in Hebrew, laid out from right to left. Choose the language under Settings > General.
+- The release notes in the app are in Hebrew too.
+- Text boxes in the settings follow the direction of the language you write in.
 
 ### Fixed
 

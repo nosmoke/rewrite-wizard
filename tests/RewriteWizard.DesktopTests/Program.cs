@@ -286,6 +286,49 @@ try
         }
     });
 
+    await Check("The whole app shows in Hebrew, from right to left", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light });
+        Start("--background");
+        await Task.Delay(4000);
+        // The choice in the settings, and not only the settings file, turns the app around.
+        using (Process.Start(app)) await Until(() => Title() == "Rewrite Wizard settings", 10000);
+        await Task.Delay(700);
+        var settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        for (var i = 0; i < 4; i++) { await Press(ctrl, 0x09); await Task.Delay(300); }
+        var language = Find(settings, "AppLanguage");
+        ((ExpandCollapsePattern)language.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
+        await Task.Delay(500);
+        var hebrew = language.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "עברית"));
+        ((SelectionItemPattern)hebrew.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        ((ExpandCollapsePattern)language.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Collapse();
+        Click(settings, "Save");
+        await Task.Delay(1000);
+        Expect(store.Load().AppLanguage == LanguageChoice.Hebrew, "the choice was not saved");
+        using (Process.Start(app)) await Until(() => Title() == "הגדרות Rewrite Wizard", 10000);
+        await Task.Delay(700);
+        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
+        {
+            Shot("hebrew-" + page);
+            await Press(ctrl, 0x09);
+            await Task.Delay(600);
+        }
+        await Press(escape);
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, space);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Task.Delay(600);
+        Shot("hebrew-menu");
+        await Press('2');
+        await Until(() => Title() == "שכתוב", 5000);
+        await Task.Delay(3500);
+        Shot("hebrew-preview");
+        Expect(!TextIsOnTheRight(), "English text is on the right");
+        await Press(ctrl, enter);
+        await Until(() => Text() == "+ Please fix this", 5000);
+    });
+
     await Check("Bold text and links stay when a web page's text is replaced", async () =>
     {
         WebBrowser web = null!;

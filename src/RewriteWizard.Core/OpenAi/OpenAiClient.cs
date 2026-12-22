@@ -48,8 +48,8 @@ public sealed class OpenAiClient : IAiClient
                 return await ReadAsync(response, progress, limit.Token);
             }
         }
-        catch (Exception e) when (e is HttpRequestException or IOException) { throw new AiException("Could not reach OpenAI. Check your internet connection.", e); }
-        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException("ChatGPT took too long to answer. Try again.", e); }
+        catch (Exception e) when (e is HttpRequestException or IOException) { throw new AiException(Tr("Could not reach OpenAI. Check your internet connection."), e); }
+        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException(Tr("ChatGPT took too long to answer. Try again."), e); }
     }
 
     private async Task<HttpResponseMessage> SendAsync(AiRequest request, string model, string token, bool thinkLess, CancellationToken cancel)
@@ -90,12 +90,12 @@ public sealed class OpenAiClient : IAiClient
                     progress?.Report(text.ToString());
                     break;
                 case "response.refusal.delta" or "response.refusal.done":
-                    throw new AiException("ChatGPT declined this request.");
+                    throw new AiException(Tr("ChatGPT declined this request."));
                 case "response.completed":
-                    return text.ToString().Trim().Length > 0 ? text.ToString() : throw new AiException("ChatGPT returned an empty answer. Try again.");
+                    return text.ToString().Trim().Length > 0 ? text.ToString() : throw new AiException(Tr("ChatGPT returned an empty answer. Try again."));
                 case "response.incomplete":
                     var reason = item.TryGetProperty("response", out var r) && r.TryGetProperty("incomplete_details", out var d) ? Text(d, "reason") : null;
-                    throw new AiException(reason == "content_filter" ? "ChatGPT declined this request." : "The result was too long. Try a shorter selection.");
+                    throw new AiException(reason == "content_filter" ? Tr("ChatGPT declined this request.") : Tr("The result was too long. Try a shorter selection."));
                 case "response.failed":
                     var error = item.TryGetProperty("response", out var failed) && failed.TryGetProperty("error", out var e) ? e : default;
                     throw OpenAiErrors.FromCode(Text(error, "code"), Text(error, "message"), 0, plan);
@@ -105,13 +105,13 @@ public sealed class OpenAiClient : IAiClient
             }
         }
         // Half an answer must never replace the user's text.
-        throw new AiException("The connection to ChatGPT ended too early. Try again.");
+        throw new AiException(Tr("The connection to ChatGPT ended too early. Try again."));
     }
 
     private static JsonDocument Parse(string data)
     {
         try { return JsonDocument.Parse(data); }
-        catch (JsonException e) { throw new AiException("ChatGPT's answer could not be read. Try again.", e); }
+        catch (JsonException e) { throw new AiException(Tr("ChatGPT's answer could not be read. Try again."), e); }
     }
 
     private static string? Text(JsonElement json, string name) =>

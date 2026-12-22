@@ -82,7 +82,7 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="6" Padding="12,7">
               <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource ChatGptLogo}" Fill="{TemplateBinding Foreground}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0"/>
+                <Path FlowDirection="LeftToRight" Data="{StaticResource ChatGptLogo}" Fill="{TemplateBinding Foreground}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0"/>
                 <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" VerticalAlignment="Center"/>
               </StackPanel>
             </Border>
@@ -143,7 +143,7 @@
             <StackPanel x:Name="KeyPanel" Margin="28,10,0,0">
               <DockPanel>
                 <Button x:Name="GetKey" DockPanel.Dock="Right" Content="Get a key" Margin="8,0,0,0"/>
-                <PasswordBox x:Name="Key" AutomationProperties.Name="Claude API key"/>
+                <PasswordBox FlowDirection="LeftToRight" x:Name="Key" AutomationProperties.Name="Claude API key"/>
               </DockPanel>
               <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
             </StackPanel>
@@ -188,7 +188,7 @@
             <StackPanel x:Name="OpenAiPanel" Margin="28,10,0,0">
               <DockPanel>
                 <Button x:Name="GetOpenAiKey" DockPanel.Dock="Right" Content="Get a key" Margin="8,0,0,0"/>
-                <PasswordBox x:Name="OpenAiKey" AutomationProperties.Name="OpenAI API key"/>
+                <PasswordBox FlowDirection="LeftToRight" x:Name="OpenAiKey" AutomationProperties.Name="OpenAI API key"/>
               </DockPanel>
               <TextBlock x:Name="OpenAiKeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
             </StackPanel>
@@ -230,7 +230,7 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Actions">
                   <ListBox.ItemTemplate><DataTemplate>
                     <DockPanel>
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FontSize="12" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FlowDirection="LeftToRight" FontSize="12" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                   </DataTemplate></ListBox.ItemTemplate>
@@ -269,7 +269,7 @@
                     </StackPanel>
                   </Grid>
                   <TextBlock Text="Instruction" Style="{StaticResource Label}"/>
-                  <TextBox Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
+                  <TextBox x:Name="Instruction" Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
                            VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="8000" AutomationProperties.Name="Instruction"/>
                   <CheckBox Content="Write in my style" IsChecked="{Binding MyStyle}" Margin="0,14,0,0" ToolTip="Uses what you entered on the My style page."/>
                   <WrapPanel Margin="0,14,0,0">
@@ -318,6 +318,11 @@
       <TabItem Header="General" Tag="&#xE713;">
         <ScrollViewer Style="{StaticResource Page}"><StackPanel>
           <TextBlock Text="General" Style="{StaticResource PageTitle}"/>
+          <TextBlock Text="Language of the app" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}"><DockPanel>
+            <ComboBox x:Name="AppLanguage" DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Language of the app"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="For the menu, the settings and messages. It changes when you save."/>
+          </DockPanel></Border>
           <TextBlock Text="Translate between" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}"><StackPanel>
             <Grid>

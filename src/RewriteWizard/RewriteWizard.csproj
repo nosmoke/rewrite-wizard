@@ -22,6 +22,7 @@
     <Page Include="App.xaml" />
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
+    <Using Include="RewriteWizard.Core.Texts" Static="true" />
     <InternalsVisibleTo Include="RewriteWizard.DesktopTests" />
   </ItemGroup>
 </Project>

@@ -100,10 +100,21 @@ public static class DefaultActions
     /// <summary>Fixing mistakes, translating and explaining stay neutral. Everything else can sound like the user.</summary>
     public static bool UsesStyle(string id) => id is not ("proofread" or "translate" or "ai-prompt" or "explain" or "summary");
 
+    /// <summary>Shows the built-in actions in the app's language. A name that the user chose stays.</summary>
+    public static void TranslateNames(IEnumerable<WritingAction> actions, bool hebrew)
+    {
+        var names = Create().ToDictionary(a => a.Id, a => a.Name);
+        foreach (var action in actions)
+        {
+            if (names.TryGetValue(action.Id, out var name) && (action.Name == name || action.Name == Texts.Translate(true, name)))
+                action.Name = Texts.Translate(hebrew, name);
+        }
+    }
+
     /// <summary>The free-text request typed in the menu. It is not stored in the settings.</summary>
     public static WritingAction Ask(string request, bool hasText) => new()
     {
-        Id = AskId, Name = "Ask anything", Instruction = request, MyStyle = true,
+        Id = AskId, Name = Tr("Ask anything"), Instruction = request, MyStyle = true,
         Output = hasText ? OutputMode.Preview : OutputMode.Window,
     };
 }

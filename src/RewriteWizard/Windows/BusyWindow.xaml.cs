@@ -10,6 +10,7 @@ public partial class BusyWindow : Window
     public BusyWindow(string name, Action cancel)
     {
         InitializeComponent();
+        UiLanguage.Apply(this);
         Label.Text = name + "…";
         Cancel.Click += (_, _) => cancel();
         SourceInitialized += (_, _) =>

@@ -13,7 +13,7 @@
         <DataTemplate>
           <DockPanel>
             <TextBlock DockPanel.Dock="Left" Width="22" Text="{Binding Number}" Opacity="0.85"/>
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Action.Shortcut}" FontSize="12" VerticalAlignment="Center" Opacity="0.85"/>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Action.Shortcut}" FlowDirection="LeftToRight" FontSize="12" VerticalAlignment="Center" Opacity="0.85"/>
             <TextBlock Text="{Binding Action.Name}" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
         </DataTemplate>

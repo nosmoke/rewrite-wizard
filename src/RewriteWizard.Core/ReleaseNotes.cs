@@ -10,9 +10,9 @@ public sealed record ReleaseNote(string Version, IReadOnlyList<NoteLine> Lines);
 public static class ReleaseNotes
 {
     /// <summary>The notes of every version up to this one, newest first. They are built into the app.</summary>
-    public static IReadOnlyList<ReleaseNote> BuiltIn()
+    public static IReadOnlyList<ReleaseNote> BuiltIn(bool hebrew = false)
     {
-        using var stream = typeof(ReleaseNotes).Assembly.GetManifestResourceStream("CHANGELOG.md")!;
+        using var stream = typeof(ReleaseNotes).Assembly.GetManifestResourceStream(hebrew ? "CHANGELOG.he.md" : "CHANGELOG.md")!;
         using var reader = new StreamReader(stream);
         return ParseAll(reader.ReadToEnd());
     }

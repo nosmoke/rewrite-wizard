@@ -29,22 +29,22 @@ public sealed class ApiClaudeClient(string apiKey, string? baseUrl = null) : IAi
                 }
             }
             var message = aggregator.Message();
-            if (message.StopReason == "refusal") throw new AiException("Claude declined this request.");
-            if (message.StopReason == "max_tokens") throw new AiException("The result was too long. Try a shorter selection.");
+            if (message.StopReason == "refusal") throw new AiException(Tr("Claude declined this request."));
+            if (message.StopReason == "max_tokens") throw new AiException(Tr("The result was too long. Try a shorter selection."));
             var result = string.Concat(message.Content.Select(b => b.Value).OfType<BetaTextBlock>().Select(b => b.Text));
-            return result.Trim().Length > 0 ? result : throw new AiException("Claude returned an empty answer. Try again.");
+            return result.Trim().Length > 0 ? result : throw new AiException(Tr("Claude returned an empty answer. Try again."));
         }
-        catch (AnthropicUnauthorizedException e) { throw new AiException("Claude did not accept the API key. Check it in Settings.", e); }
-        catch (AnthropicForbiddenException e) { throw new AiException("This API key is not allowed to use the chosen model.", e); }
-        catch (AnthropicNotFoundException e) { throw new AiException($"The model \"{request.Model}\" was not found. Check it in Settings.", e); }
-        catch (AnthropicRateLimitException e) { throw new AiException("You have reached a usage limit on your Claude account. Try again shortly.", e); }
-        catch (AnthropicOverloadedException e) { throw new AiException("Claude is busy right now. Try again shortly.", e); }
-        catch (Anthropic5xxException e) { throw new AiException("Claude had a problem. Try again shortly.", e); }
+        catch (AnthropicUnauthorizedException e) { throw new AiException(Tr("Claude did not accept the API key. Check it in Settings."), e); }
+        catch (AnthropicForbiddenException e) { throw new AiException(Tr("This API key is not allowed to use the chosen model."), e); }
+        catch (AnthropicNotFoundException e) { throw new AiException(Tr("The model \"{0}\" was not found. Check it in Settings.", request.Model), e); }
+        catch (AnthropicRateLimitException e) { throw new AiException(Tr("You have reached a usage limit on your Claude account. Try again shortly."), e); }
+        catch (AnthropicOverloadedException e) { throw new AiException(Tr("Claude is busy right now. Try again shortly."), e); }
+        catch (Anthropic5xxException e) { throw new AiException(Tr("Claude had a problem. Try again shortly."), e); }
         catch (AnthropicBadRequestException e) when (e.Message.Contains("credit balance", StringComparison.OrdinalIgnoreCase))
-        { throw new AiException("Your Claude Console account has no credit left. Add credit there, or switch to Claude Code in Settings.", e); }
-        catch (AnthropicServiceException e) { throw new AiException("Claude could not handle the request: " + e.Message, e); }
-        catch (AnthropicIOException e) { throw new AiException("Could not reach Claude. Check your internet connection.", e); }
-        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException("Claude took too long to answer. Try again.", e); }
+        { throw new AiException(Tr("Your Claude Console account has no credit left. Add credit there, or switch to Claude Code in Settings."), e); }
+        catch (AnthropicServiceException e) { throw new AiException(Tr("Claude could not handle the request: {0}", e.Message), e); }
+        catch (AnthropicIOException e) { throw new AiException(Tr("Could not reach Claude. Check your internet connection."), e); }
+        catch (OperationCanceledException e) when (!cancel.IsCancellationRequested) { throw new AiException(Tr("Claude took too long to answer. Try again."), e); }
     }
 
     private static MessageCreateParams Parameters(AiRequest request)
