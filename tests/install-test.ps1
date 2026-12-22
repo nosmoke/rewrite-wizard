@@ -70,7 +70,10 @@ Check "Uninstalling removes the app and its startup entry" {
     WaitFor { -not (Test-Path "$home1\current") } 'the app is still there'
     Expect (-not (Get-ItemProperty $run).PSObject.Properties['RewriteWizard']) 'the startup entry is still there'
 }
-Check "The taskbar shows the new icon after an update" {
+Add-Type -Namespace Test -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int what, uint flags, IntPtr first, IntPtr second);'
+
+# Installs the old version, replaces it with the new one, and looks at the taskbar before and after.
+function CheckIcon([scriptblock]$Replace) {
     # The uninstaller removes itself a moment after it ends, and would take a new installation with it.
     WaitFor { -not (Test-Path "$home1\Update.exe") } 'the uninstaller is still there'
     Start-Sleep 3
@@ -81,6 +84,8 @@ Check "The taskbar shows the new icon after an update" {
     WaitFor { Test-Path "$home1\current\RewriteWizard.exe" } 'the old version is not installed'
     Start-Sleep 3
     StopApp
+    # Windows can still remember the icon from the check before this one.
+    [Test.Shell]::SHChangeNotify(0x08000000, 0x1000, [IntPtr]::Zero, [IntPtr]::Zero)
     # Without settings, the app opens its window, which puts it on the taskbar.
     Remove-Item $settings -ErrorAction SilentlyContinue
     $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Rewrite Wizard.lnk"
@@ -89,15 +94,30 @@ Check "The taskbar shows the new icon after an update" {
     $before = OldIconPixels
     Expect ($before -gt 100) "the test does not see the old icon ($before pixels)"
     StopApp
-    $package = (Get-ChildItem "$Releases\*-full.nupkg").FullName
-    $update = Start-Process "$home1\Update.exe" "apply --silent --norestart --package `"$package`"" -PassThru
-    Expect ($update.WaitForExit(120000)) 'the update did not finish'
+    & $Replace
     WaitFor { (Get-Content "$home1\current\sq.version" -Raw) -match [regex]::Escape($Version) } 'the new version is not in place'
     Start-Process $shortcut
     Start-Sleep 6
     $after = OldIconPixels
     StopApp
+    $remove = Start-Process "$home1\Update.exe" '--silent uninstall' -PassThru
+    Expect ($remove.WaitForExit(120000)) 'uninstalling did not finish'
     Expect ($after -lt 20) "the old icon is still on the taskbar ($after pixels, $before before)"
+}
+Check "The taskbar shows the new icon after an update" {
+    CheckIcon {
+        $package = (Get-ChildItem "$Releases\*-full.nupkg").FullName
+        $update = Start-Process "$home1\Update.exe" "apply --silent --norestart --package `"$package`"" -PassThru
+        Expect ($update.WaitForExit(120000)) 'the update did not finish'
+    }
+}
+Check "The taskbar shows the new icon after running a newer setup file" {
+    CheckIcon {
+        $setup = Start-Process "$Releases\RewriteWizard-win-Setup.exe" '--silent' -PassThru
+        Expect ($setup.WaitForExit(120000)) 'the new setup did not finish'
+        Start-Sleep 3
+        StopApp
+    }
 }
 if ($script:failed) { throw "$script:failed install checks failed." }
 Write-Host 'All install checks passed.'

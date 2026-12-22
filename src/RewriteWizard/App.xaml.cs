@@ -42,7 +42,7 @@ public partial class App : Application
     public static void Main(string[] args)
     {
         // Must come first: the installer and updater start the app with special arguments.
-        VelopackApp.Build().OnAfterUpdateFastCallback(_ => ShellIcons.Refresh()).OnBeforeUninstallFastCallback(_ =>
+        VelopackApp.Build().OnAfterInstallFastCallback(_ => ShellIcons.Refresh()).OnAfterUpdateFastCallback(_ => ShellIcons.Refresh()).OnBeforeUninstallFastCallback(_ =>
         {
             Autostart.Enabled = false;
             KeyVault.Delete(KeyVault.Claude);
