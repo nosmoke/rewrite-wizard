@@ -25,8 +25,14 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 - **Different actions per app,** such as a professional tone in Outlook and AI prompt in a code editor.
 - **Hebrew menus and settings.** The app's own text is only in English today.
 
-### Claude
+### Look and feel
 
+- **Light and dark themes.** Choose light, dark or the same as Windows in the settings. Today the app always follows Windows.
+- **A more modern settings page.** A cleaner, nicer-looking design.
+
+### Claude and other AI services
+
+- **Support ChatGPT as well.** Choose between Claude and ChatGPT, starting with an OpenAI API key. Check whether a ChatGPT subscription can be used too.
 - **Faster answers through Claude Code.** Look for a supported way to avoid starting it for each request.
 - **Cost overview.** Show roughly what API key use has cost this month.
 - **Choose the model per action** from the full list, not only quick or strong.
