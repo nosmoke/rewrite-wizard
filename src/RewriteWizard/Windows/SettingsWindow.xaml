@@ -1,104 +1,319 @@
 <Window x:Class="RewriteWizard.Windows.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:w="clr-namespace:RewriteWizard.Windows"
-        Title="Rewrite Wizard settings" Icon="/icon.ico" Width="820" Height="680" MinWidth="700" MinHeight="520"
-        WindowStartupLocation="CenterScreen">
-  <DockPanel Margin="16">
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-        <Button x:Name="Cancel" Content="Cancel" Margin="0,0,8,0"/>
-        <Button x:Name="Save" Content="Save" Style="{DynamicResource AccentButtonStyle}"/>
-      </StackPanel>
-      <TextBlock x:Name="Message" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
-    </DockPanel>
-    <TabControl x:Name="Tabs">
-      <TabItem Header="Claude">
-        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16" MaxWidth="660" HorizontalAlignment="Left">
-          <TextBlock Text="Connect your Claude account" Style="{StaticResource Heading}"/>
-          <RadioButton x:Name="UseKey" GroupName="Connection" Content="Claude API key"/>
-          <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,8"
-                     Text="The fastest option. Billed per use to your Claude Console account, separately from a Pro plan."/>
-          <StackPanel x:Name="KeyPanel" Margin="28,0,0,12">
-            <PasswordBox x:Name="Key" AutomationProperties.Name="API key"/>
-            <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}"/>
-            <Button x:Name="GetKey" Content="Get a key" HorizontalAlignment="Left"/>
-          </StackPanel>
-          <RadioButton x:Name="UseCode" GroupName="Connection" Content="My Claude subscription, through Claude Code"/>
-          <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,8"
-                     Text="Uses your plan's limits, with no separate bill. Slower, because Claude Code starts for each request. You install Claude Code and sign in there yourself. For personal use only."/>
-          <StackPanel x:Name="CodePanel" Margin="28,0,0,12">
-            <TextBlock x:Name="CodeStatus" TextWrapping="Wrap" Margin="0,0,0,8"/>
-            <Button x:Name="GetCode" Content="How to install Claude Code" HorizontalAlignment="Left"/>
-          </StackPanel>
-          <Button x:Name="Test" Content="Test the connection" HorizontalAlignment="Left" Margin="0,4,0,8"/>
+        Title="Rewrite Wizard settings" Icon="/icon.ico" Width="976" Height="740" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource WizardBackground}" Foreground="{DynamicResource WizardText}">
+  <Window.Resources>
+    <FontFamily x:Key="Symbols">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- The pages are tabs, so that Ctrl+Tab, the arrow keys and screen readers work as usual. Tag holds the symbol. -->
+    <Style x:Key="Pages" TargetType="TabControl">
+      <Setter Property="TabStripPlacement" Value="Left"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="192"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel IsItemsHost="True" Margin="12,12,0,12" KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once"
+                          KeyboardNavigation.DirectionalNavigation="Cycle"/>
+              <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent"
+                                KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource WizardText}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Row" Height="44" Margin="0,0,0,4" CornerRadius="6" Background="Transparent" BorderThickness="2" BorderBrush="Transparent">
+              <StackPanel Orientation="Horizontal" Margin="12,0">
+                <TextBlock x:Name="Symbol" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Symbols}" FontSize="16" Width="30"
+                           VerticalAlignment="Center" Foreground="{DynamicResource WizardDim}"/>
+                <ContentPresenter x:Name="Name" ContentSource="Header" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource WizardHover}"/></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Row" Property="Background" Value="{DynamicResource WizardHover}"/>
+                <Setter TargetName="Symbol" Property="Foreground" Value="{DynamicResource WizardAccent}"/>
+                <Setter TargetName="Name" Property="TextElement.FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Page" TargetType="ScrollViewer">
+      <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+      <Setter Property="Padding" Value="24,8,24,0"/>
+      <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style x:Key="KeyCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsChecked, ElementName=UseKey}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource WizardAccent}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CodeCard" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsChecked, ElementName=UseCode}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource WizardAccent}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- A theme choice: a small picture of the window with a name below it. -->
+    <Style x:Key="ThemeCard" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Theme"/>
+      <Setter Property="Foreground" Value="{DynamicResource WizardText}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Ring" BorderThickness="2" BorderBrush="Transparent" CornerRadius="12" Padding="1">
+              <Border x:Name="Edge" Background="{DynamicResource WizardCard}" BorderBrush="{DynamicResource WizardLine}" BorderThickness="2" CornerRadius="9" Padding="10">
+                <StackPanel>
+                  <ContentPresenter Content="{TemplateBinding Tag}" Height="96"/>
+                  <ContentPresenter x:Name="Name" Margin="4,10,4,0" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                </StackPanel>
+              </Border>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource WizardAccent}"/>
+                <Setter TargetName="Name" Property="TextElement.FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource WizardLine}" BorderThickness="0,1,0,0" Padding="24,14">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="Cancel" Content="Cancel" Margin="0,0,8,0" MinWidth="76"/>
+          <Button x:Name="Save" Content="Save" MinWidth="76" Style="{DynamicResource AccentButtonStyle}"/>
+        </StackPanel>
+        <TextBlock x:Name="Message" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Border>
+    <TabControl x:Name="Tabs" Style="{StaticResource Pages}">
+
+      <TabItem Header="Connection" Tag="&#xE71B;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="Connection" Style="{StaticResource PageTitle}"/>
+          <Border Style="{StaticResource KeyCard}"><StackPanel>
+            <RadioButton x:Name="UseKey" GroupName="Connection" Content="Claude API key" FontWeight="SemiBold"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="The fastest option. Billed per use to your Claude Console account, separately from your plan."/>
+            <StackPanel x:Name="KeyPanel" Margin="28,10,0,0">
+              <DockPanel>
+                <Button x:Name="GetKey" DockPanel.Dock="Right" Content="Get a key" Margin="8,0,0,0"/>
+                <PasswordBox x:Name="Key" AutomationProperties.Name="API key"/>
+              </DockPanel>
+              <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+            </StackPanel>
+          </StackPanel></Border>
+          <Border Style="{StaticResource CodeCard}"><StackPanel>
+            <RadioButton x:Name="UseCode" GroupName="Connection" Content="My Claude plan, through Claude Code" FontWeight="SemiBold"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0"
+                       Text="Uses your plan's limits, with no separate bill. A little slower, because Claude Code starts for each request. You install Claude Code and sign in there yourself. For personal use only."/>
+            <DockPanel x:Name="CodePanel" Margin="28,10,0,0">
+              <Button x:Name="GetCode" DockPanel.Dock="Right" Content="How to install" Margin="8,0,0,0"/>
+              <TextBlock x:Name="CodeStatus" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+          </StackPanel></Border>
+          <DockPanel Margin="0,0,0,14">
+            <Button x:Name="Test" Content="Test the connection"/>
+            <TextBlock x:Name="TestResult" Margin="12,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel>
           <TextBlock Text="Models" Style="{StaticResource Heading}"/>
-          <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Text="For quick fixes" Margin="0,0,0,4"/><ComboBox x:Name="Quick" HorizontalAlignment="Stretch"/></StackPanel>
-            <StackPanel Grid.Column="2"><TextBlock Text="For rewriting" Margin="0,0,0,4"/><ComboBox x:Name="Strong" HorizontalAlignment="Stretch"/></StackPanel>
-          </Grid>
-          <TextBlock Style="{StaticResource Hint}" Text="Each action uses one of these two. You choose which under Actions."/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Text="For quick fixes" Style="{StaticResource Label}"/><ComboBox x:Name="Quick" HorizontalAlignment="Stretch" AutomationProperties.Name="Model for quick fixes"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Text="For rewriting" Style="{StaticResource Label}"/><ComboBox x:Name="Strong" HorizontalAlignment="Stretch" AutomationProperties.Name="Model for rewriting"/></StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Each action uses one of these two. You choose which under Actions."/>
+          </StackPanel></Border>
         </StackPanel></ScrollViewer>
       </TabItem>
-      <TabItem Header="Actions and shortcuts">
-        <Grid Margin="16">
-          <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="20"/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <DockPanel>
-            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-              <TextBlock Text="Shortcut that opens the menu" Margin="0,0,0,4"/>
-              <w:ShortcutBox x:Name="MenuKey" AutomationProperties.Name="Menu shortcut"/>
-            </StackPanel>
-            <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-              <Button x:Name="Add" Content="Add" Margin="0,0,6,6"/>
-              <Button x:Name="Up" Content="Up" Margin="0,0,6,6"/>
-              <Button x:Name="Down" Content="Down" Margin="0,0,6,6"/>
-            </WrapPanel>
-            <ListBox x:Name="List">
-              <ListBox.ItemTemplate><DataTemplate>
-                <StackPanel>
-                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding Shortcut}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+
+      <TabItem Header="Actions" Tag="&#xE70F;">
+        <DockPanel Margin="24,8,24,0">
+          <TextBlock DockPanel.Dock="Top" Text="Actions" Style="{StaticResource PageTitle}"/>
+          <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,10"><DockPanel>
+            <w:ShortcutBox x:Name="MenuKey" DockPanel.Dock="Right" Width="190" AutomationProperties.Name="Shortcut that opens the menu"/>
+            <TextBlock Text="Shortcut that opens the menu" VerticalAlignment="Center"/>
+          </DockPanel></Border>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel>
+              <Grid DockPanel.Dock="Bottom" Margin="0,0,0,14">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Button x:Name="Add" Content="Add action" HorizontalAlignment="Stretch"/>
+                <Button x:Name="Up" Grid.Column="1" Content="&#xE70E;" FontFamily="{StaticResource Symbols}" Margin="8,0,0,0" ToolTip="Move up" AutomationProperties.Name="Move up"/>
+                <Button x:Name="Down" Grid.Column="2" Content="&#xE70D;" FontFamily="{StaticResource Symbols}" Margin="8,0,0,0" ToolTip="Move down" AutomationProperties.Name="Move down"/>
+              </Grid>
+              <Border Style="{StaticResource Card}" Padding="4" Margin="0,0,0,10" VerticalAlignment="Top">
+                <ListBox x:Name="List" BorderThickness="0" Background="Transparent" Padding="0" ItemContainerStyle="{StaticResource ActionItem}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Actions">
+                  <ListBox.ItemTemplate><DataTemplate>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FontSize="12" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+              </Border>
+            </DockPanel>
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+              <Border Style="{StaticResource Card}">
+                <StackPanel x:Name="Editor">
+                  <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" Margin="0,0,0,14" AutomationProperties.Name="Show in the menu">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="Show in the menu" Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding Text, ElementName=ActionName}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                    </DockPanel>
+                  </CheckBox>
+                  <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="Name" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="ActionName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Name"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Its own shortcut" Style="{StaticResource Label}"/>
+                      <w:ShortcutBox x:Name="ActionKey" Shortcut="{Binding Shortcut}" AutomationProperties.Name="Its own shortcut"/>
+                    </StackPanel>
+                  </Grid>
+                  <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="What happens to your text" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="Output" SelectedValue="{Binding Output}" SelectedValuePath="Tag" HorizontalAlignment="Stretch" AutomationProperties.Name="What happens to your text"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="Model" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="ActionModel" SelectedValue="{Binding Model}" SelectedValuePath="Tag" HorizontalAlignment="Stretch" AutomationProperties.Name="Model"/>
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Text="Instruction for Claude" Style="{StaticResource Label}"/>
+                  <TextBox Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
+                           VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="8000" AutomationProperties.Name="Instruction for Claude"/>
+                  <WrapPanel Margin="0,14,0,0">
+                    <Button x:Name="Reset" Content="Restore the original" Margin="0,0,8,0"/>
+                    <Button x:Name="Delete" Content="Delete" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
+                  </WrapPanel>
                 </StackPanel>
-              </DataTemplate></ListBox.ItemTemplate>
-            </ListBox>
-          </DockPanel>
-          <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="Editor" Margin="0,0,12,0">
-              <CheckBox Content="Show in the menu" IsChecked="{Binding Enabled}" Margin="0,0,0,12"/>
-              <TextBlock Text="Name" Margin="0,0,0,4"/>
-              <TextBox x:Name="ActionName" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" Margin="0,0,0,12"/>
-              <TextBlock Text="Its own shortcut" Margin="0,0,0,4"/>
-              <w:ShortcutBox x:Name="ActionKey" Shortcut="{Binding Shortcut}" Margin="0,0,0,12" AutomationProperties.Name="Action shortcut"/>
-              <TextBlock Text="What happens to your text" Margin="0,0,0,4"/>
-              <ComboBox x:Name="Output" SelectedValue="{Binding Output}" SelectedValuePath="Tag" HorizontalAlignment="Stretch" Margin="0,0,0,12"/>
-              <TextBlock Text="Model" Margin="0,0,0,4"/>
-              <ComboBox x:Name="ActionModel" SelectedValue="{Binding Model}" SelectedValuePath="Tag" HorizontalAlignment="Stretch" Margin="0,0,0,12"/>
-              <TextBlock Text="Instruction for Claude" Margin="0,0,0,4"/>
-              <TextBox Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
-                       Height="150" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="8000"/>
-              <WrapPanel Margin="0,12,0,0">
-                <Button x:Name="Reset" Content="Restore the original" Margin="0,0,8,0"/>
-                <Button x:Name="Delete" Content="Delete"/>
-              </WrapPanel>
-            </StackPanel>
-          </ScrollViewer>
-        </Grid>
+              </Border>
+            </ScrollViewer>
+          </Grid>
+        </DockPanel>
       </TabItem>
-      <TabItem Header="General">
-        <StackPanel Margin="16" MaxWidth="560" HorizontalAlignment="Left">
+
+      <TabItem Header="Appearance" Tag="&#xE790;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>
+          <UniformGrid Rows="1" Margin="-3,0">
+            <RadioButton x:Name="ThemeWindows" Content="Same as Windows" Style="{StaticResource ThemeCard}" Margin="0,0,8,0"/>
+            <RadioButton x:Name="ThemeLight" Content="Light" Style="{StaticResource ThemeCard}" Margin="4,0"/>
+            <RadioButton x:Name="ThemeDark" Content="Dark" Style="{StaticResource ThemeCard}" Margin="8,0,0,0"/>
+          </UniformGrid>
+          <TextBlock Style="{StaticResource Hint}" Margin="0,14,0,0" Text="The theme applies to the menu, the preview and this window."/>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="General" Tag="&#xE713;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="General" Style="{StaticResource PageTitle}"/>
           <TextBlock Text="Translate between" Style="{StaticResource Heading}"/>
-          <StackPanel Orientation="Horizontal">
-            <TextBox x:Name="Language1" Width="180" AutomationProperties.Name="First language"/>
-            <TextBlock Text="and" Margin="12,0" VerticalAlignment="Center"/>
-            <TextBox x:Name="Language2" Width="180" AutomationProperties.Name="Second language"/>
-          </StackPanel>
-          <TextBlock Style="{StaticResource Hint}" Text="Text in the first language goes to the second. Anything else goes to the first."/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <TextBox x:Name="Language1" AutomationProperties.Name="First language"/>
+              <TextBlock Grid.Column="1" Text="and" Margin="12,0" VerticalAlignment="Center"/>
+              <TextBox x:Name="Language2" Grid.Column="2" AutomationProperties.Name="Second language"/>
+            </Grid>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Text in the first language goes to the second. Anything else goes to the first."/>
+          </StackPanel></Border>
+          <TextBlock Text="Formatting" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="KeepFormatting" Style="{StaticResource Switch}" AutomationProperties.Name="Keep bold text, links and lists"><StackPanel>
+              <TextBlock Text="Keep bold text, links and lists"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Turn this off if replaced text looks wrong in an app you use."/>
+            </StackPanel></CheckBox>
+          </Border>
           <TextBlock Text="Startup" Style="{StaticResource Heading}"/>
-          <CheckBox x:Name="StartWithWindows" Content="Start when I sign in to Windows"/>
-          <TextBlock Text="Updates" Style="{StaticResource Heading}"/>
-          <CheckBox x:Name="DailyCheck" Content="Check for new versions every day and ask before installing"/>
-          <TextBlock x:Name="Version" Style="{StaticResource Hint}"/>
-          <Button x:Name="CheckNow" Content="Check for new versions now"/>
-        </StackPanel>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="StartWithWindows" Style="{StaticResource Switch}" Content="Start when I sign in to Windows"/>
+          </Border>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="What's new" Tag="&#xE8A5;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="What's new" Style="{StaticResource PageTitle}"/>
+          <Border Style="{StaticResource Card}" Padding="16,10"><DockPanel>
+            <Button x:Name="CheckNow" DockPanel.Dock="Right" Content="Check now" Margin="12,0,0,0"/>
+            <TextBlock x:Name="Version" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+          </DockPanel></Border>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="DailyCheck" Style="{StaticResource Switch}" AutomationProperties.Name="Check for new versions every day"><StackPanel>
+              <TextBlock Text="Check for new versions every day"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="You see what is new here and choose whether to install."/>
+            </StackPanel></CheckBox>
+          </Border>
+          <Border x:Name="UpdateCard" Style="{StaticResource Card}" BorderBrush="{DynamicResource WizardAccent}" Visibility="Collapsed"><StackPanel>
+            <DockPanel>
+              <Button x:Name="Install" DockPanel.Dock="Right" Content="Update and restart" Style="{DynamicResource AccentButtonStyle}"/>
+              <Button x:Name="Skip" DockPanel.Dock="Right" Content="Skip this version" Margin="0,0,8,0"/>
+              <TextBlock x:Name="UpdateTitle" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <StackPanel x:Name="UpdateNotes" Margin="0,8,0,0"/>
+          </StackPanel></Border>
+          <StackPanel x:Name="Releases"/>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="About" Tag="&#xE946;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="About" Style="{StaticResource PageTitle}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <DockPanel>
+              <Image x:Name="Logo" Width="56" Height="56" Margin="0,0,16,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Rewrite Wizard" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="AboutVersion" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+            <WrapPanel Margin="0,14,0,0">
+              <Button x:Name="SourceCode" Content="Source code" Margin="0,0,8,0"/>
+              <Button x:Name="ReportProblem" Content="Report a problem" Margin="0,0,8,0"/>
+              <Button x:Name="CopyDetails" Content="Copy version details" ToolTip="For a problem report. Holds no text, key or personal details."/>
+            </WrapPanel>
+          </StackPanel></Border>
+          <TextBlock Text="Credits" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Run FontWeight="SemiBold">Guy Harel-Eilam</Run><Run Text=": idea, direction and testing"/></TextBlock>
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8"><Run FontWeight="SemiBold">Claude</Run><Run Text=", by Anthropic: design and code"/></TextBlock>
+            <TextBlock TextWrapping="Wrap"><Run Text="Inspired by "/><Hyperlink x:Name="WritingTools" NavigateUri="https://github.com/theJayTea/WritingTools">Writing Tools</Hyperlink><Run Text=" by Jesai Tarun and its contributors"/></TextBlock>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Rewrite Wizard is an independent project. It is not affiliated with Writing Tools or Anthropic."/>
+          </StackPanel></Border>
+          <TextBlock Text="Your privacy" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}">
+            <TextBlock TextWrapping="Wrap" Text="Your text is sent to Claude only when you run an action. The app has no tracking and keeps no copy of your text. An API key is kept in Windows Credential Manager on this PC."/>
+          </Border>
+          <TextBlock Text="License" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock TextWrapping="Wrap" Text="Rewrite Wizard is free software under the GNU General Public License, version 3. You may use, study, share and change it under those terms. It comes with no warranty."/>
+            <WrapPanel Margin="0,14,0,0">
+              <Button x:Name="License" Content="Read the license" Margin="0,0,8,0"/>
+              <Button x:Name="OtherLicenses" Content="Licenses of included software"/>
+            </WrapPanel>
+          </StackPanel></Border>
+        </StackPanel></ScrollViewer>
       </TabItem>
     </TabControl>
   </DockPanel>

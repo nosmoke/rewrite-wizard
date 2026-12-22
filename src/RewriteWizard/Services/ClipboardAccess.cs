@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using RewriteWizard.Core;
 using RewriteWizard.Native;
 
 namespace RewriteWizard.Services;
@@ -10,6 +11,8 @@ internal static class ClipboardAccess
 {
     // These hold drawing handles and not memory. Windows recreates the bitmap from the DIB copy next to it.
     private static readonly HashSet<uint> HandleFormats = [2, 3, 9, 14, 0x80, 0x82, 0x83, 0x8E];
+
+    private static readonly uint HtmlFormat = Win32.RegisterClipboardFormat("HTML Format");
 
     public sealed record Snapshot(IReadOnlyList<(uint Format, byte[] Data)> Items);
 
@@ -40,27 +43,28 @@ internal static class ClipboardAccess
         finally { Win32.CloseClipboard(); }
     }
 
-    public static async Task<string> ReadTextAsync()
+    public static async Task<(string Text, byte[]? Html)> ReadTextAsync()
     {
         await OpenAsync();
         try
         {
             var data = Read(Win32.CF_UNICODETEXT);
-            if (data is null) return "";
+            if (data is null) return ("", null);
             var text = MemoryMarshal.Cast<byte, char>(data);
             var end = text.IndexOf('\0');
-            return new string(end < 0 ? text : text[..end]);
+            return (new string(end < 0 ? text : text[..end]), Read(HtmlFormat));
         }
         finally { Win32.CloseClipboard(); }
     }
 
-    public static async Task WriteTextAsync(string text, bool temporary)
+    public static async Task WriteTextAsync(Answer answer, bool temporary)
     {
         await OpenAsync();
         try
         {
             Win32.EmptyClipboard();
-            Write(Win32.CF_UNICODETEXT, MemoryMarshal.AsBytes((text + "\0").AsSpan()).ToArray());
+            Write(Win32.CF_UNICODETEXT, MemoryMarshal.AsBytes((answer.Text + "\0").AsSpan()).ToArray());
+            if (answer.Html is not null) Write(HtmlFormat, answer.Html);
             if (temporary) KeepOutOfHistory();
         }
         finally { Win32.CloseClipboard(); }

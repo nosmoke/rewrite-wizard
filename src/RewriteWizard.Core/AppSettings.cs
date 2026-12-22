@@ -5,6 +5,8 @@ namespace RewriteWizard.Core;
 
 public enum ConnectionKind { ApiKey, ClaudeCode }
 
+public enum ThemeChoice { SameAsWindows, Light, Dark }
+
 public enum UpdateMode { AskDaily, Manual }
 
 public sealed class AppSettings
@@ -19,6 +21,8 @@ public sealed class AppSettings
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
+    public bool KeepFormatting { get; set; } = true;
+    public ThemeChoice Theme { get; set; } = ThemeChoice.SameAsWindows;
     public UpdateMode Updates { get; set; } = UpdateMode.AskDaily;
     public DateTimeOffset? LastUpdateCheck { get; set; }
     public string SkippedVersion { get; set; } = "";

@@ -4,10 +4,6 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 ## Next: 0.2.0
 
-- **Light and dark themes.** Choose light, dark or the same as Windows in the settings. Today the app always follows Windows.
-- **A more modern settings page.** A cleaner, nicer-looking design.
-- **Release notes in the settings.** A "What's new" page shows the notes for every version, and the update button when a new one is ready.
-- **Keep formatting.** Bold text, links and lists survive when your text is replaced. Today they are lost.
 - **Fixes from daily use.** Whatever turns up while using 0.1.0, each with its own test.
 - **First update from GitHub.** Check that an installed 0.1.0 finds, shows and installs 0.2.0 by itself.
 
@@ -23,6 +19,7 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 ### Writing
 
 - **Show what changed.** Mark the added and removed words in the preview.
+- **Formatting in the preview.** Show bold text, links and lists in the preview, and keep them when you edit the result there.
 - **Follow-up requests.** Ask for another change in the preview, such as "shorter", without starting over.
 - **Draft a reply.** Select a message and get a suggested answer.
 - **Your own style.** Give Claude a few samples of your writing, or words to use and avoid.

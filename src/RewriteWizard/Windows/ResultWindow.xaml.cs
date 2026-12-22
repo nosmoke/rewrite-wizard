@@ -8,14 +8,16 @@ namespace RewriteWizard.Windows;
 
 public partial class ResultWindow : Window
 {
-    private readonly Func<IProgress<string>, CancellationToken, Task<string>> _ask;
+    private readonly Func<IProgress<string>, CancellationToken, Task<Answer>> _ask;
     private readonly bool _canReplace;
     private CancellationTokenSource _cancel = new();
 
-    /// <summary>The user wants this text pasted. It can differ from Claude's answer, since the box is editable.</summary>
-    public event Action<string>? Accepted;
+    private Answer? _answer;
 
-    public ResultWindow(string title, bool canReplace, Func<IProgress<string>, CancellationToken, Task<string>> ask, string? ready, string? note)
+    /// <summary>The user wants this pasted. It can differ from Claude's answer, since the box is editable.</summary>
+    public event Action<Answer>? Accepted;
+
+    public ResultWindow(string title, bool canReplace, Func<IProgress<string>, CancellationToken, Task<Answer>> ask, Answer? ready, string? note)
     {
         InitializeComponent();
         Title = title;
@@ -34,7 +36,7 @@ public partial class ResultWindow : Window
         {
             try
             {
-                await ClipboardAccess.WriteTextAsync(Text.Text.ReplaceLineEndings("\r\n"), temporary: false);
+                await ClipboardAccess.WriteTextAsync(Current, temporary: false);
                 ShowNote("Copied.");
             }
             catch (InvalidOperationException e) { ShowNote(e.Message); }
@@ -49,10 +51,14 @@ public partial class ResultWindow : Window
         if (ready is null) _ = LoadAsync();
         else
         {
-            Fill(ready);
-            SetBusy(false);
+            Finish(ready);
+            if (note is not null) ShowNote(note);
         }
-        ShowNote(note);
+        // Kept while the text is untouched. An edited text has no place for the formatting.
+        Text.TextChanged += (_, _) =>
+        {
+            if (_answer?.Html is not null && Edited) ShowNote("You edited the text, so it will be pasted without bold, links and lists.");
+        };
     }
 
     public void ShowAgain(string note)
@@ -67,17 +73,17 @@ public partial class ResultWindow : Window
         var cancel = _cancel = new CancellationTokenSource();
         SetBusy(true);
         ShowNote(null);
+        _answer = null;
         Text.Clear();
         var progress = new Progress<string>(soFar =>
         {
-            if (!cancel.IsCancellationRequested && Busy.Visibility == Visibility.Visible) Fill(soFar);
+            if (!cancel.IsCancellationRequested && Busy.Visibility == Visibility.Visible) Fill(FormattedText.Strip(soFar));
         });
         try
         {
             var result = await _ask(progress, cancel.Token);
             if (cancel.IsCancellationRequested) return;
-            SetBusy(false);
-            Fill(result.Trim());
+            Finish(result);
         }
         catch (OperationCanceledException) { }
         catch (ClaudeException e)
@@ -93,7 +99,19 @@ public partial class ResultWindow : Window
 
     private void Accept()
     {
-        if (_canReplace && Replace.IsEnabled && Text.Text.Trim().Length > 0) Accepted?.Invoke(Text.Text);
+        if (_canReplace && Replace.IsEnabled && Text.Text.Trim().Length > 0) Accepted?.Invoke(Current);
+    }
+
+    private bool Edited => _answer is null || Text.Text.ReplaceLineEndings("\n") != _answer.Text.Trim().ReplaceLineEndings("\n");
+
+    private Answer Current => Edited || _answer!.Html is null ? new(Text.Text.ReplaceLineEndings("\r\n")) : _answer;
+
+    private void Finish(Answer answer)
+    {
+        SetBusy(false);
+        Fill(answer.Text.Trim());
+        _answer = answer;
+        ShowNote(answer.Html is not null && _canReplace ? "Bold text, links and lists will be kept, even though they don't show here." : null);
     }
 
     private void Fill(string text)

@@ -9,12 +9,12 @@ internal sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
 
-    public TrayIcon(Action settings, Action checkForUpdates, Action quit)
+    public TrayIcon(Action settings, Action checkForUpdates, Action whatsNew, Action quit)
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Settings", null, (_, _) => settings());
         menu.Items.Add("Check for new versions", null, (_, _) => checkForUpdates());
-        menu.Items.Add("Release notes", null, (_, _) => OpenLink(UpdateService.Repository + "/releases"));
+        menu.Items.Add("What's new", null, (_, _) => whatsNew());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Quit", null, (_, _) => quit());
         using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/icon.ico")).Stream;

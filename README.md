@@ -31,18 +31,18 @@ The Claude Code option is for your own personal use. Rewrite Wizard runs your co
 | Ctrl+Shift+2 | Rewrite |
 | Ctrl+Shift+3 | Friendly |
 
-Every shortcut can be changed in **Settings > Actions and shortcuts**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wand icon next to the clock.
+Every shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wand icon next to the clock.
 
 In a preview, press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
 
 ### Good to know
 
-- Bold, links and other formatting inside the selection are lost when text is replaced.
+- Bold text, links, lists and fonts stay when text is replaced, in apps that copy them. If the result looks wrong in one of your apps, turn this off in **Settings > General**. A result that you edit in the preview is pasted as plain text.
 - Apps that run as administrator can't be read.
 
 ## Updates
 
-The app checks for new versions once a day, shows the release notes, and asks before it installs. You can also right-click the wand icon and choose **Check for new versions**.
+The app checks for new versions once a day, shows the release notes under **Settings > What's new**, and installs only when you say so. You can also right-click the wand icon and choose **Check for new versions**.
 
 ## What comes next
 
@@ -77,6 +77,6 @@ Every fixed bug gets a test that would have caught it, listed in [tests/BUGS.md]
 
 ## Credits and license
 
-Inspired by [Writing Tools](https://github.com/theJayTea/WritingTools) by Jesai Tarun and its contributors. Rewrite Wizard is a separate, native Windows app and is not affiliated with that project or with Anthropic.
+Inspired by [Writing Tools](https://github.com/theJayTea/WritingTools) by Jesai Tarun and its contributors. Created by Guy Harel-Eilam, and designed and coded by Claude. Rewrite Wizard is a separate, native Windows app and is not affiliated with that project or with Anthropic.
 
-Licensed under the [GNU General Public License v3.0](LICENSE).
+Licensed under the [GNU General Public License v3.0](LICENSE). The licenses of included software are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>nosmoke</Authors>
     <Product>Rewrite Wizard</Product>
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
