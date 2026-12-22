@@ -21,6 +21,7 @@ public sealed class AppSettings
     public const string DefaultOpenAiStrongModel = "gpt-6.2-sol";
 
     public const string DefaultRepeatShortcut = "Ctrl+Shift+4";
+    public const string DefaultAllTextShortcut = "Ctrl+Shift+5";
 
     public bool SetupDone { get; set; }
     public ConnectionKind Connection { get; set; } = ConnectionKind.ApiKey;
@@ -34,6 +35,10 @@ public sealed class AppSettings
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
     /// <summary>Runs the last action again. Null in files from before 0.6.0.</summary>
     public string? RepeatShortcut { get; set; }
+    /// <summary>Selects all the text first, then runs an action on it. Null in files from before 0.6.0.</summary>
+    public string? AllTextShortcut { get; set; }
+    /// <summary>The Id of the action for <see cref="AllTextShortcut"/>. Empty opens the menu.</summary>
+    public string? AllTextAction { get; set; }
     public LanguageChoice AppLanguage { get; set; } = LanguageChoice.SameAsWindows;
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
@@ -110,10 +115,16 @@ public sealed class AppSettings
             Actions.Add(reply);
         }
         ActionsVersion = 1;
-        // The usual shortcut, unless the user already gave it to something else.
-        RepeatShortcut ??= Shortcut.FindDuplicates([("", DefaultRepeatShortcut), ("", MenuShortcut), .. Actions.Select(a => ("", a.Shortcut))])
-            .Any(d => d.StartsWith(DefaultRepeatShortcut + ":")) ? "" : DefaultRepeatShortcut;
+        RepeatShortcut ??= UnlessTaken(DefaultRepeatShortcut, AllTextShortcut);
+        AllTextShortcut ??= UnlessTaken(DefaultAllTextShortcut, RepeatShortcut);
+        AllTextAction ??= DefaultActions.ProofreadId;
+        if (Actions.All(a => a.Id != AllTextAction)) AllTextAction = "";
         return this;
+
+        // A new shortcut starts out empty when the user already gave the usual one to something else.
+        string UnlessTaken(string usual, string? other) =>
+            Shortcut.FindDuplicates([("", usual), ("", MenuShortcut), ("", other ?? ""), .. Actions.Select(a => ("", a.Shortcut))])
+                .Any(d => d.StartsWith(usual + ":")) ? "" : usual;
     }
 }
 

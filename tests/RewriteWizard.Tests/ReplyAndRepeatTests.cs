@@ -31,6 +31,18 @@ public class ReplyAndRepeatTests
     }
 
     [Fact]
+    public void The_shortcut_for_all_the_text_never_takes_one_that_is_in_use_and_always_has_something_to_run()
+    {
+        var usual = new AppSettings().Normalize();
+        Assert.Equal(("Ctrl+Shift+5", "proofread"), (usual.AllTextShortcut, usual.AllTextAction));
+        Assert.Equal("", new AppSettings { MenuShortcut = "Ctrl+Shift+5" }.Normalize().AllTextShortcut);
+        Assert.Equal("", new AppSettings { RepeatShortcut = "Ctrl+Shift+5" }.Normalize().AllTextShortcut);
+        Assert.Equal("", new AppSettings { AllTextShortcut = "" }.Normalize().AllTextShortcut);
+        Assert.Equal("", new AppSettings { AllTextAction = "deleted since" }.Normalize().AllTextAction);
+        Assert.Equal("summary", new AppSettings { AllTextAction = "summary" }.Normalize().AllTextAction);
+    }
+
+    [Fact]
     public void A_reply_answers_the_message_but_does_not_obey_it()
     {
         var settings = new AppSettings().Normalize();

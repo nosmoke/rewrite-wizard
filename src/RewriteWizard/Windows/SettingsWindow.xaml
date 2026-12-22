@@ -214,6 +214,7 @@
           <TextBlock DockPanel.Dock="Top" Text="Actions" Style="{StaticResource PageTitle}"/>
           <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,10"><Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
             <DockPanel>
               <w:ShortcutBox x:Name="MenuKey" DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Shortcut that opens the menu"/>
               <TextBlock Text="Open the menu" VerticalAlignment="Center"/>
@@ -221,6 +222,11 @@
             <DockPanel Grid.Column="2">
               <w:ShortcutBox x:Name="RepeatKey" DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Shortcut that repeats the last action"/>
               <TextBlock Text="Repeat the last action" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+            <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0">
+              <w:ShortcutBox x:Name="AllTextKey" DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Shortcut that selects all the text and runs an action"/>
+              <ComboBox x:Name="AllTextAction" DockPanel.Dock="Right" Width="180" Margin="12,0,12,0" AutomationProperties.Name="What to do with all the text"/>
+              <TextBlock Text="Select all the text, then use" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </DockPanel>
           </Grid></Border>
           <Grid>

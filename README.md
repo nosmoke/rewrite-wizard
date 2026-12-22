@@ -42,6 +42,7 @@ OpenAI decides which plans can be used in other apps, and its [help pages](https
 | Ctrl+Shift+2 | Rewrite |
 | Ctrl+Shift+3 | Friendly |
 | Ctrl+Shift+4 | Repeats the last action |
+| Ctrl+Shift+5 | Selects all the text, as Ctrl+A does, and proofreads it. You can choose another action. |
 
 Every shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wizard hat icon next to the clock.
 

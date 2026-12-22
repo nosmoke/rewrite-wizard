@@ -416,6 +416,18 @@ try
         form.Invoke(page.Close);
     });
 
+    await Check("One shortcut selects all the text and runs an action on it", async () =>
+    {
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        // Only the cursor is in the text. Nothing is selected.
+        Select("first and second", 5, 0);
+        await Press(ctrl, shift, '5');
+        await Until(() => Text() == "+ first and second", 15000);
+        await Task.Delay(1200);
+    });
+
     await Check("One shortcut repeats the last action on new text", async () =>
     {
         Stop();

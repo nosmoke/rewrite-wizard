@@ -33,6 +33,7 @@ public static class DefaultActions
 {
     public const string AskId = "ask";
     public const string ReplyId = "reply";
+    public const string ProofreadId = "proofread";
 
     private const string KeepLanguage = "Write in the same language as the original text.";
 
