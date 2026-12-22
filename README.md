@@ -1,6 +1,6 @@
 # Rewrite Wizard
 
-Fix, rewrite and translate text in any Windows app, with your own Claude account.
+Fix, rewrite and translate text in any Windows app, with your own Claude or ChatGPT account.
 
 Select some text, press **Ctrl+Shift+Space**, and pick what you want done.
 
@@ -8,7 +8,7 @@ Select some text, press **Ctrl+Shift+Space**, and pick what you want done.
 
 1. Download `RewriteWizard-win-Setup.exe` from the [latest release](https://github.com/nosmoke/rewrite-wizard/releases/latest).
 2. Run it. No administrator rights are needed. The app isn't signed yet, so Windows may show a warning: choose **More info**, then **Run anyway**.
-3. Connect Claude in the window that opens.
+3. Connect Claude or ChatGPT in the window that opens.
 
 It runs on 64-bit Windows 10 and 11.
 
@@ -21,6 +21,15 @@ It runs on 64-bit Windows 10 and 11.
 | Setup | [Create a key](https://platform.claude.com/settings/keys) and paste it in | [Install Claude Code](https://code.claude.com/docs/en/quickstart), then run `claude` once and sign in |
 
 The Claude Code option is for your own personal use. Rewrite Wizard runs your copy of Claude Code and never sees your sign-in.
+
+## Connect ChatGPT
+
+| | ChatGPT plan | OpenAI API key |
+|---|---|---|
+| Cost | Uses the usage included in your plan or credits balance | Pay per use, billed to your OpenAI API account |
+| Setup | Choose **Continue with ChatGPT** and sign in once in your browser | [Create a key](https://platform.openai.com/api-keys) and paste it in |
+
+OpenAI decides which plans can be used in other apps, and its [help pages](https://help.openai.com) have the current list. Your plan's limits are shared with ChatGPT itself. You can see them under [Manage usage](https://chatgpt.com/settings/usage).
 
 ## Use it
 
@@ -50,10 +59,10 @@ See the [roadmap](ROADMAP.md).
 
 ## Privacy
 
-- Text is sent to Claude only when you run an action. The app has no tracking and keeps no copy of your text.
-- Your API key is kept in Windows Credential Manager.
+- Text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text.
+- API keys are kept in Windows Credential Manager. A ChatGPT sign-in is kept in an encrypted file that only your Windows account can open.
 - Your settings are in `%APPDATA%\Rewrite Wizard`.
-- Anthropic's own terms cover what it receives. Some models, Claude Opus 5.6 among them, keep requests for up to 30 days.
+- Anthropic's or OpenAI's own terms cover what they receive. The app asks OpenAI not to store requests for later use. Some Claude models, Claude Opus 5.6 among them, keep requests for up to 30 days.
 
 ## For developers
 
@@ -77,6 +86,6 @@ Every fixed bug gets a test that would have caught it, listed in [tests/BUGS.md]
 
 ## Credits and license
 
-Inspired by [Writing Tools](https://github.com/theJayTea/WritingTools) by Jesai Tarun and its contributors. Created by Guy Harel-Eilam, and designed and coded by Claude. Rewrite Wizard is a separate, native Windows app and is not affiliated with that project or with Anthropic.
+Inspired by [Writing Tools](https://github.com/theJayTea/WritingTools) by Jesai Tarun and its contributors. Created by Guy Harel-Eilam, and designed and coded by Claude. Rewrite Wizard is a separate, native Windows app and is not affiliated with that project, Anthropic or OpenAI.
 
 Licensed under the [GNU General Public License v3.0](LICENSE). The licenses of included software are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

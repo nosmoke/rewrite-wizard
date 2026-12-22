@@ -1,6 +1,6 @@
 namespace RewriteWizard.Core;
 
-public sealed record ClaudeRequest(string Model, string System, string User, bool Quick);
+public sealed record AiRequest(string Model, string System, string User, bool Quick);
 
 public static class PromptBuilder
 {
@@ -24,10 +24,10 @@ public static class PromptBuilder
         "You are a writing assistant built into a desktop app. Do what the user asks. Your whole reply is used as the "
         + "result, so return only the result. Use plain text without Markdown.";
 
-    public static ClaudeRequest Build(AppSettings settings, WritingAction action, string selectedText, bool formatted = false)
+    public static AiRequest Build(AppSettings settings, WritingAction action, string selectedText, bool formatted = false)
     {
         if (selectedText.Length > MaxCharacters)
-            throw new ClaudeException($"The selection is too long. The limit is {MaxCharacters:N0} characters.");
+            throw new AiException($"The selection is too long. The limit is {MaxCharacters:N0} characters.");
         var model = settings.ModelFor(action);
         var quick = action.Model == ModelChoice.Quick;
         if (string.IsNullOrWhiteSpace(selectedText)) return new(model, NoTextRules, action.Instruction, quick);
@@ -39,10 +39,14 @@ public static class PromptBuilder
 }
 
 /// <summary>A problem to show to the user in these words.</summary>
-public sealed class ClaudeException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class AiException(string message, Exception? inner = null) : Exception(message, inner)
+{
+    /// <summary>A page where the user can look into the problem.</summary>
+    public string? Link { get; init; }
+}
 
-public interface IClaudeClient
+public interface IAiClient
 {
     /// <summary>Returns the whole reply. <paramref name="progress"/> gets the text so far, where that is supported.</summary>
-    Task<string> CompleteAsync(ClaudeRequest request, IProgress<string>? progress, CancellationToken cancel);
+    Task<string> CompleteAsync(AiRequest request, IProgress<string>? progress, CancellationToken cancel);
 }

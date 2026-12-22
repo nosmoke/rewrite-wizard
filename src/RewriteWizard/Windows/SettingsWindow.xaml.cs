@@ -6,6 +6,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using RewriteWizard.Core;
+using RewriteWizard.Core.OpenAi;
+using RewriteWizard.Native;
 using RewriteWizard.Services;
 
 namespace RewriteWizard.Windows;
@@ -22,35 +24,54 @@ public partial class SettingsWindow : Window
         ("claude-opus-5-6", "Opus 5.6, best writing"),
     ];
 
+    private static readonly (string Id, string Name)[] OpenAiModels =
+    [
+        ("gpt-6-luna", "GPT-6 Luna, fastest and cheapest"),
+        ("gpt-6.1-terra", "GPT-6.1 Terra, in between"),
+        ("gpt-6.2-sol", "GPT-6.2 Sol, for everyday work"),
+        ("gpt-6.3-astra", "GPT-6.3 Astra, most capable and most expensive"),
+    ];
+
     private readonly AppSettings _settings;
     private readonly ObservableCollection<WritingAction> _actions;
-    private readonly bool _hasKey;
+    private readonly bool _hasKey = KeyVault.Read(KeyVault.Claude) is not null;
+    private readonly bool _hasOpenAiKey = KeyVault.Read(KeyVault.OpenAi) is not null;
+    private ConnectionKind? _shownModels;
+    private CancellationTokenSource? _signIn;
     private Action? _skip;
     private Func<Task>? _install;
 
     /// <param name="settings">A copy. Nothing changes until the user saves.</param>
-    public SettingsWindow(AppSettings settings, bool hasKey)
+    public SettingsWindow(AppSettings settings)
     {
         InitializeComponent();
         // Fits small laptop screens.
         Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
         Width = Math.Min(Width, SystemParameters.WorkArea.Width - 24);
         _settings = settings;
-        _hasKey = hasKey;
         _actions = new(settings.Actions);
 
-        UseKey.IsChecked = settings.Connection == ConnectionKind.ApiKey;
-        UseCode.IsChecked = !UseKey.IsChecked;
-        UseKey.Checked += (_, _) => ShowConnection();
-        UseCode.Checked += (_, _) => ShowConnection();
-        KeyHint.Text = hasKey
+        (settings.Connection switch
+        {
+            ConnectionKind.ClaudeCode => UseCode, ConnectionKind.ChatGptPlan => UsePlan, ConnectionKind.OpenAiKey => UseOpenAi, _ => UseKey,
+        }).IsChecked = true;
+        foreach (var choice in new[] { UseKey, UseCode, UsePlan, UseOpenAi }) choice.Checked += (_, _) => ShowConnection();
+        static string Hint(bool saved) => saved
             ? "A key is saved in Windows Credential Manager. Enter a new one only to replace it."
             : "It is stored in Windows Credential Manager on this PC.";
+        KeyHint.Text = Hint(_hasKey);
+        OpenAiKeyHint.Text = Hint(_hasOpenAiKey);
+        GetOpenAiKey.Click += (_, _) => TrayIcon.OpenLink("https://platform.openai.com/api-keys");
+        SignIn.Click += async (_, _) => await SignInAsync(another: false);
+        SignInOther.Click += async (_, _) => await SignInAsync(another: true);
+        CancelSignIn.Click += (_, _) => _signIn?.Cancel();
+        SignOut.Click += async (_, _) => await SignOutAsync();
+        ManageUsage.Click += (_, _) => TrayIcon.OpenLink(OpenAiEndpoints.UsagePage);
+        GotIt.Click += (_, _) => FirstUse.Visibility = Visibility.Collapsed;
+        Closed += (_, _) => _signIn?.Cancel();
         GetKey.Click += (_, _) => TrayIcon.OpenLink("https://platform.claude.com/settings/keys");
         GetCode.Click += (_, _) => TrayIcon.OpenLink("https://code.claude.com/docs/en/quickstart");
         Test.Click += async (_, _) => await TestAsync();
-        FillModels(Quick, settings.QuickModel);
-        FillModels(Strong, settings.StrongModel);
 
         MenuKey.Shortcut = settings.MenuShortcut;
         MenuKey.Checked += ShowMessage;
@@ -68,7 +89,7 @@ public partial class SettingsWindow : Window
         List.SelectedIndex = 0;
         Add.Click += (_, _) =>
         {
-            _actions.Add(new WritingAction { Name = "New action", Instruction = "Describe what Claude should do with the text." });
+            _actions.Add(new WritingAction { Name = "New action", Instruction = "Describe what should be done with the text." });
             List.SelectedIndex = _actions.Count - 1;
             List.ScrollIntoView(List.SelectedItem);
             ActionName.Focus();
@@ -121,7 +142,7 @@ public partial class SettingsWindow : Window
         ShowConnection();
         Loaded += (_, _) =>
         {
-            if (!hasKey && UseKey.IsChecked == true) Key.Focus();
+            if (!_hasKey && UseKey.IsChecked == true) Key.Focus();
             else ((TabItem)Tabs.SelectedItem).Focus();
         };
     }
@@ -259,11 +280,105 @@ public partial class SettingsWindow : Window
 
     // ---- Connection ----
 
-    private static void FillModels(ComboBox box, string current)
+    private ConnectionKind ChosenConnection => UseCode.IsChecked == true ? ConnectionKind.ClaudeCode
+        : UsePlan.IsChecked == true ? ConnectionKind.ChatGptPlan : UseOpenAi.IsChecked == true ? ConnectionKind.OpenAiKey : ConnectionKind.ApiKey;
+
+    /// <summary>Remembers the models on screen, for the connection they belong to.</summary>
+    private void KeepModels()
     {
-        AddChoices(box, [.. Models]);
-        // Keeps a model that was typed into the settings file by hand.
-        if (Models.All(m => m.Id != current)) AddChoices(box, (current, current));
+        if (_shownModels is { } shown) _settings.ChooseModels(shown, (string)((ComboBoxItem)Quick.SelectedItem).Tag, (string)((ComboBoxItem)Strong.SelectedItem).Tag);
+    }
+
+    private void ShowModels(IReadOnlyList<ChatGptModel>? fromPlan = null)
+    {
+        KeepModels();
+        var connection = ChosenConnection;
+        (string Id, string Name)[] models = connection switch
+        {
+            ConnectionKind.ChatGptPlan => [("", "Automatic"), .. (fromPlan ?? []).Select(m => (m.Id, m.Name))],
+            ConnectionKind.OpenAiKey => OpenAiModels,
+            _ => Models,
+        };
+        var (quick, strong) = _settings.ModelsFor(connection);
+        FillModels(Quick, models, quick);
+        FillModels(Strong, models, strong);
+        _shownModels = connection;
+    }
+
+    /// <summary>The list depends on the plan, so ChatGPT is asked for it.</summary>
+    private async Task LoadPlanModelsAsync()
+    {
+        if (!App.ChatGpt.SignedIn) return;
+        try
+        {
+            var models = await App.ChatGpt.ModelsAsync(default);
+            if (ChosenConnection == ConnectionKind.ChatGptPlan) ShowModels(models);
+        }
+        // "Automatic" still works, and the sign-in may just have ended.
+        catch (AiException e)
+        {
+            if (ChosenConnection != ConnectionKind.ChatGptPlan) return;
+            ShowPlan();
+            ShowTest(e.Message);
+        }
+    }
+
+    // ---- ChatGPT sign-in ----
+
+    private void ShowPlan(string? status = null)
+    {
+        static Visibility When(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
+        var account = App.ChatGpt.Account;
+        var connected = App.ChatGpt.SignedIn;
+        var waiting = _signIn is not null;
+        SignIn.Visibility = When(!connected && !waiting);
+        SignInOther.Visibility = When(!connected && !waiting && account?.ClientId is not null);
+        CancelSignIn.Visibility = When(waiting);
+        ManageUsage.Visibility = SignOut.Visibility = When(connected && !waiting);
+        PlanStatus.Text = status ?? (waiting ? "Finish signing in in your browser, then come back here."
+            : connected ? "✓  Using ChatGPT plan" + (account!.Email is { } email ? $", connected as {email}" : "")
+            : "Not connected yet.");
+    }
+
+    private async Task SignInAsync(bool another)
+    {
+        var first = App.ChatGpt.Account?.ClientId is null;
+        using var cancel = _signIn = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+        ShowTest("");
+        ShowPlan();
+        string? problem = null;
+        try { await App.ChatGpt.SignInAsync(TrayIcon.OpenLink, another, cancel.Token); }
+        catch (OperationCanceledException) { problem = "The sign-in was cancelled."; }
+        catch (AiException e) { problem = e.Message; }
+        catch (Win32Exception) { problem = "Your browser could not be opened."; }
+        _signIn = null;
+        if (!IsVisible) return;
+        ShowPlan(problem);
+        WindowTools.BringToFront(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        if (problem is not null) return;
+        if (first) FirstUse.Visibility = Visibility.Visible;
+        await LoadPlanModelsAsync();
+    }
+
+    private async Task SignOutAsync()
+    {
+        SignOut.IsEnabled = false;
+        try
+        {
+            var confirmed = await App.ChatGpt.SignOutAsync();
+            FirstUse.Visibility = Visibility.Collapsed;
+            ShowPlan(confirmed ? "Signed out." : "Signed out on this PC, but OpenAI could not be told. You can also disconnect Rewrite Wizard in your ChatGPT settings.");
+        }
+        catch (AiException e) { ShowPlan(e.Message); }
+        finally { SignOut.IsEnabled = true; }
+    }
+
+    private static void FillModels(ComboBox box, (string Id, string Name)[] models, string current)
+    {
+        box.Items.Clear();
+        AddChoices(box, models);
+        // Keeps a model that was typed into the settings file by hand, or that the plan's list does not show yet.
+        if (models.All(m => m.Id != current)) AddChoices(box, (current, current));
         box.SelectedItem = box.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == current);
     }
 
@@ -276,7 +391,15 @@ public partial class SettingsWindow : Window
     {
         KeyPanel.Visibility = UseKey.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         CodePanel.Visibility = UseCode.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PlanPanel.Visibility = UsePlan.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        OpenAiPanel.Visibility = UseOpenAi.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TestResult.Text = "";
+        ShowModels();
+        if (UsePlan.IsChecked == true)
+        {
+            ShowPlan();
+            _ = LoadPlanModelsAsync();
+        }
         if (UseCode.IsChecked == true)
         {
             var found = ClaudeCodeClient.Find() is not null;
@@ -324,12 +447,12 @@ public partial class SettingsWindow : Window
     }
 
     private string? NewKey => Key.Password.Trim() is { Length: > 0 } key ? key : null;
+    private string? NewOpenAiKey => OpenAiKey.Password.Trim() is { Length: > 0 } key ? key : null;
 
     private void Collect()
     {
-        _settings.Connection = UseCode.IsChecked == true ? ConnectionKind.ClaudeCode : ConnectionKind.ApiKey;
-        _settings.QuickModel = (string)((ComboBoxItem)Quick.SelectedItem).Tag;
-        _settings.StrongModel = (string)((ComboBoxItem)Strong.SelectedItem).Tag;
+        _settings.Connection = ChosenConnection;
+        KeepModels();
         _settings.MenuShortcut = MenuKey.Shortcut;
         _settings.Language1 = Language1.Text.Trim();
         _settings.Language2 = Language2.Text.Trim();
@@ -342,20 +465,21 @@ public partial class SettingsWindow : Window
     private async Task TestAsync()
     {
         Test.IsEnabled = false;
-        ShowTest("Asking Claude…");
+        Collect();
+        var assistant = _settings.AssistantName;
+        ShowTest($"Asking {assistant}…");
         try
         {
-            Collect();
-            var client = App.CreateClient(_settings, NewKey);
+            var client = App.CreateClient(_settings, _settings.Connection == ConnectionKind.OpenAiKey ? NewOpenAiKey : NewKey);
             // The two models can have different limits, so both are tried.
             foreach (var model in new[] { ModelChoice.Quick, ModelChoice.Strong })
             {
                 var action = new WritingAction { Instruction = "Correct the spelling.", Model = model };
                 await client.CompleteAsync(PromptBuilder.Build(_settings, action, "It wroks."), null, default);
             }
-            ShowTest("Claude answered. The connection works.");
+            ShowTest($"{assistant} answered. The connection works.");
         }
-        catch (ClaudeException e) { ShowTest(e.Message); }
+        catch (AiException e) { ShowTest(e.Message); }
         finally { Test.IsEnabled = true; }
     }
 
@@ -374,15 +498,23 @@ public partial class SettingsWindow : Window
             ShowMessage("Used more than once: " + string.Join("; ", clashes));
             return false;
         }
-        if (_settings.Connection == ConnectionKind.ApiKey && NewKey is null && !_hasKey)
+        var missing = _settings.Connection switch
+        {
+            ConnectionKind.ApiKey when NewKey is null && !_hasKey => "Enter your Claude API key, or choose another connection.",
+            ConnectionKind.OpenAiKey when NewOpenAiKey is null && !_hasOpenAiKey => "Enter your OpenAI API key, or choose another connection.",
+            ConnectionKind.ChatGptPlan when !App.ChatGpt.SignedIn => "Choose Continue with ChatGPT first, or pick another connection.",
+            _ => null,
+        };
+        if (missing is not null)
         {
             Tabs.SelectedIndex = 0;
-            ShowMessage("Enter your API key, or choose Claude Code.");
+            ShowMessage(missing);
             return false;
         }
         try
         {
-            if (NewKey is { } key) KeyVault.Write(key);
+            if (NewKey is { } key) KeyVault.Write(key, KeyVault.Claude);
+            if (NewOpenAiKey is { } openAiKey) KeyVault.Write(openAiKey, KeyVault.OpenAi);
             Autostart.Enabled = StartWithWindows.IsChecked == true;
             _settings.Normalize();
             ((App)Application.Current).Apply(_settings);

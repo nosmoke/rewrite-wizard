@@ -2,14 +2,11 @@
 
 Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Finished work moves to the [release notes](CHANGELOG.md).
 
-## Next: 0.3.0
+## Next
 
-- **Fixes from daily use.** Whatever turns up while using 0.2.0, each with its own test.
+- **Fixes from daily use.** Whatever turns up in daily use, each with its own test.
 - **Check formatting in real apps.** Try Word, Outlook, Gmail and Google Docs, and fix what doesn't come back right.
-- **Support ChatGPT as well,** including with a ChatGPT plan and no API key:
-  - **Sign in with ChatGPT:** OpenAI's own sign-in for open-source apps that run on your PC. You sign in once in the browser and requests count toward your plan. Nothing else to install, and no program to start for each request.
-  - **Go:** OpenAI's newest page says that Go, Plus, Pro and Business plans can do this, but other pages list only Plus and Pro. Check it on a real Go account first. If it fails, try OpenAI's Codex command line tool, the way the app uses Claude Code.
-  - **API key:** for everyone else, billed per use.
+- **ChatGPT Go.** OpenAI's newest page says that Go plans can be used in other apps, but other pages list only Plus and Pro. Check it on a real Go account. If it fails, try OpenAI's Codex command line tool, the way the app uses Claude Code.
 
 ## Later
 
@@ -19,7 +16,7 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 - **Formatting in the preview.** Show bold text, links and lists in the preview, and keep them when you edit the result there.
 - **Follow-up requests.** Ask for another change in the preview, such as "shorter", without starting over.
 - **Draft a reply.** Select a message and get a suggested answer.
-- **Your own style.** Give Claude a few samples of your writing, or words to use and avoid.
+- **Your own style.** Give a few samples of your writing, or words to use and avoid.
 - **More languages.** Pick the target language from a list when you translate.
 - **Preview for one-key fixes.** See the last proofread result and undo it from the app.
 
@@ -29,7 +26,7 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 - **Different actions per app,** such as a professional tone in Outlook and AI prompt in a code editor.
 - **Hebrew menus and settings.** The app's own text is only in English today.
 
-### Claude
+### Claude and ChatGPT
 
 - **Faster answers through Claude Code.** Look for a supported way to avoid starting it for each request.
 - **Cost overview.** Show roughly what API key use has cost this month.
@@ -39,7 +36,7 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 - **Signed setup file.** Removes the unknown publisher label. This costs money or needs the Microsoft Store.
 - **Move settings to another PC.** Export and import your actions and shortcuts.
-- **Test with the real Claude before each release.** Needs an API key stored in GitHub, and costs a little per run.
+- **Test with the real Claude and ChatGPT before each release.** Needs API keys stored in GitHub, and costs a little per run.
 
 ## Decided against
 

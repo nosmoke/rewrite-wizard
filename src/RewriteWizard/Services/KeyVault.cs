@@ -4,10 +4,10 @@ using System.Text;
 
 namespace RewriteWizard.Services;
 
-/// <summary>Keeps the API key in Windows Credential Manager.</summary>
+/// <summary>Keeps the API keys in Windows Credential Manager.</summary>
 internal static class KeyVault
 {
-    private const string Target = "RewriteWizard:ClaudeApiKey";
+    public const string Claude = "RewriteWizard:ClaudeApiKey", OpenAi = "RewriteWizard:OpenAiApiKey";
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct Credential
@@ -31,7 +31,7 @@ internal static class KeyVault
     private static extern bool CredDelete(string target, uint type, uint flags);
     [DllImport("advapi32.dll")] private static extern void CredFree(nint buffer);
 
-    public static string? Read(string target = Target)
+    public static string? Read(string target)
     {
         if (!CredRead(target, 1, 0, out var pointer)) return null;
         try
@@ -42,7 +42,7 @@ internal static class KeyVault
         finally { CredFree(pointer); }
     }
 
-    public static void Write(string key, string target = Target)
+    public static void Write(string key, string target)
     {
         var bytes = Encoding.Unicode.GetBytes(key);
         var blob = Marshal.AllocHGlobal(bytes.Length);
@@ -52,7 +52,7 @@ internal static class KeyVault
             // Type 1 is generic. Persist 2 keeps it on this computer only.
             var credential = new Credential
             {
-                Type = 1, TargetName = target, Persist = 2, UserName = "Claude API key", Blob = blob, BlobSize = (uint)bytes.Length,
+                Type = 1, TargetName = target, Persist = 2, UserName = "API key", Blob = blob, BlobSize = (uint)bytes.Length,
             };
             if (!CredWrite(ref credential, 0)) throw new Win32Exception();
         }
@@ -63,5 +63,5 @@ internal static class KeyVault
         }
     }
 
-    public static void Delete(string target = Target) => CredDelete(target, 1, 0);
+    public static void Delete(string target) => CredDelete(target, 1, 0);
 }

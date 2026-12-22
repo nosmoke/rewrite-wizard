@@ -234,3 +234,7 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+ChatGPT logo
+The logo on the "Continue with ChatGPT" button is a trademark of OpenAI. It is used as OpenAI asks
+of apps that offer this sign-in, and is not covered by the license of Rewrite Wizard.

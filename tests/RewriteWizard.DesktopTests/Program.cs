@@ -6,10 +6,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Windows.Automation;
 using System.Windows.Forms;
 using RewriteWizard.Core;
 using RewriteWizard.Native;
 using RewriteWizard.Services;
+using RewriteWizard.Tests;
 
 if (Environment.GetEnvironmentVariable("CI") is null)
 {
@@ -56,6 +58,9 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
 
 var store = new SettingsStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rewrite Wizard"));
 if (File.Exists(store.FilePath)) File.Delete(store.FilePath);
+var signInFile = Path.Combine(Path.GetDirectoryName(store.FilePath)!, "chatgpt.dat");
+if (File.Exists(signInFile)) File.Delete(signInFile);
+using var openAi = new FakeOpenAi();
 Process? running = null;
 
 try
@@ -263,6 +268,74 @@ try
         Expect(KeyVault.Read(target) is null, "the key is still there");
         return Task.CompletedTask;
     });
+
+    await Check("Signing in with ChatGPT in the browser works, and ChatGPT then answers", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ChatGptPlan, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light });
+        Start("--background");
+        await Task.Delay(4000);
+        using var second = Process.Start(app);
+        await Until(() => Title() == "Rewrite Wizard settings", 10000);
+        await Task.Delay(700);
+        Shot("chatgpt-signed-out");
+        var settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        Click(settings, "SignIn");
+        // The real browser opens, goes through the stand-in sign-in page and comes back.
+        await Until(() => Find(settings, "PlanStatus").Current.Name.Contains("Using ChatGPT plan"), 60000);
+        await Until(() => Title() == "Rewrite Wizard settings", 5000);
+        await Task.Delay(1500);
+        Shot("chatgpt-connected");
+        Expect(Find(settings, "PlanStatus").Current.Name.Contains("someone@example.com"), "the account is not shown");
+        Click(settings, "GotIt");
+        var stored = System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(signInFile));
+        Expect(!stored.Contains("refresh-") && !stored.Contains("someone@"), "the sign-in is stored in plain text");
+        Click(settings, "Save");
+        await Task.Delay(1000);
+        Select("before hello after", 7, 5);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "before GPT hello after", 15000);
+    });
+
+    await Check("The ChatGPT sign-in survives a restart, and a reached limit links to the usage page", async () =>
+    {
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        Select("again hello", 6, 5);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "again GPT hello", 15000);
+        (openAi.ApiStatus, openAi.ApiBody) = (429, """{"error":{"code":"subscription_sharing_usage_limit_exceeded"}}""");
+        Select("limit", 0, 5);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(2500);
+        Shot("chatgpt-limit");
+        var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        Expect(Find(preview, "Note").Current.Name.Contains("Usage limit reached"), "the limit is not explained");
+        _ = Find(preview, "Usage");
+        await Press(escape);
+        openAi.ApiBody = null;
+    });
+
+    await Check("Signing out of ChatGPT forgets the sign-in, also in the dark theme", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ChatGptPlan, Updates = UpdateMode.Manual, Theme = ThemeChoice.Dark });
+        Start("--background");
+        await Task.Delay(4000);
+        using var second = Process.Start(app);
+        await Until(() => Title() == "Rewrite Wizard settings", 10000);
+        await Task.Delay(700);
+        var settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        Click(settings, "SignOut");
+        await Until(() => Find(settings, "PlanStatus").Current.Name == "Signed out.", 15000);
+        Expect(openAi.Count("/revoke") == 1, "OpenAI was not told");
+        _ = Find(settings, "SignIn");
+        await Task.Delay(300);
+        Shot("chatgpt-signed-out-dark");
+        await Press(escape);
+    });
 }
 finally
 {
@@ -291,6 +364,7 @@ void Start(string arguments = "")
 {
     var info = new ProcessStartInfo(app, arguments) { UseShellExecute = false };
     info.Environment["PATH"] = fake + ";" + Environment.GetEnvironmentVariable("PATH");
+    info.Environment["REWRITE_WIZARD_TEST_SERVER"] = openAi.Address;
     running = Process.Start(info);
 }
 
@@ -300,6 +374,12 @@ void Stop()
     running?.WaitForExit();
     running = null;
 }
+
+AutomationElement Find(AutomationElement window, string id) =>
+    window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id))
+    ?? throw new InvalidOperationException($"\"{id}\" is not on the screen");
+
+void Click(AutomationElement window, string id) => ((InvokePattern)Find(window, id).GetCurrentPattern(InvokePattern.Pattern)).Invoke();
 
 nint Handle() => (nint)form.Invoke(() => form.Handle);
 string Text() => (string)form.Invoke(() => box.Text);
