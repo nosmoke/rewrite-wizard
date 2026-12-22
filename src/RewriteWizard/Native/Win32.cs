@@ -97,6 +97,11 @@ internal static partial class WindowTools
 
     private const uint NoSize = 1, NoZOrder = 4, NoActivate = 0x10;
 
+    [LibraryImport("dwmapi.dll")] private static partial int DwmSetWindowAttribute(nint window, int attribute, in int value, int size);
+
+    /// <summary>Gives a borderless window the rounded corners and shadow of a Windows 11 menu. Windows 10 ignores it.</summary>
+    public static void RoundCorners(nint window) => _ = DwmSetWindowAttribute(window, 33, 2, sizeof(int));
+
     /// <summary>Lets the window be clicked without taking focus from the app the user is typing in.</summary>
     public static void NeverActivate(nint window) => SetWindowLongPtr(window, -20, GetWindowLongPtr(window, -20) | 0x08000000);
 

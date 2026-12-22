@@ -79,6 +79,11 @@ public partial class SettingsWindow : Window
         Save.Click += (_, _) => SaveAll();
         Cancel.Click += (_, _) => Close();
         ShowConnection();
+        Loaded += (_, _) =>
+        {
+            if (!hasKey && UseKey.IsChecked == true) Key.Focus();
+            else ((TabItem)Tabs.SelectedItem).Focus();
+        };
     }
 
     private static void FillModels(ComboBox box, string current)

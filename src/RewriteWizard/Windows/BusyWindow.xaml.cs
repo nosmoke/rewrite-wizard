@@ -12,7 +12,12 @@ public partial class BusyWindow : Window
         InitializeComponent();
         Label.Text = name + "…";
         Cancel.Click += (_, _) => cancel();
-        SourceInitialized += (_, _) => WindowTools.NeverActivate(new WindowInteropHelper(this).Handle);
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            WindowTools.NeverActivate(handle);
+            WindowTools.RoundCorners(handle);
+        };
         ContentRendered += (_, _) =>
         {
             WindowTools.PlaceAtPointer(this);

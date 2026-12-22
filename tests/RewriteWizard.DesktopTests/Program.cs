@@ -51,7 +51,7 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
     ($args -join '|') | Set-Content "$PSScriptRoot\args.txt"
     $body = [regex]::Match($text, '(?s)<selected_text>\n(.*)\n</selected_text>').Groups[1].Value
     Start-Sleep -Milliseconds 600
-    @{ is_error = $false; result = "[ok] $body" } | ConvertTo-Json -Compress
+    @{ is_error = $false; result = "+ $body" } | ConvertTo-Json -Compress
     """);
 
 var store = new SettingsStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rewrite Wizard"));
@@ -87,7 +87,7 @@ try
         await Press(ctrl, shift, '1');
         await Task.Delay(500);
         Shot("busy");
-        await Until(() => Text() == "before [ok] שלום wrld after", 15000);
+        await Until(() => Text() == "before + שלום wrld after", 15000);
         await Task.Delay(1200);
         Sta(() =>
         {
@@ -109,7 +109,7 @@ try
         Expect(Text() == "Please fix this", "the text changed before it was accepted");
         Shot("preview");
         await Press(ctrl, enter);
-        await Until(() => Text() == "[ok] Please fix this", 5000);
+        await Until(() => Text() == "+ Please fix this", 5000);
     });
 
     await Check("The other app never sees the shortcut", async () =>
@@ -139,6 +139,7 @@ try
         await Until(() => Title() == "Rewrite", 5000);
         await Task.Delay(3500);
         Shot("preview-hebrew");
+        Expect(TextIsOnTheRight(), "the text is on the left");
         await Press(escape);
         await Until(() => Win32.GetForegroundWindow() == Handle(), 3000);
         Expect(Text() == "שלום לכולם, הדוח יגיע מחר בבוקר", "Escape changed the text");
@@ -181,9 +182,9 @@ try
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(500);
         Shot("settings");
-        // Ctrl+Tab moves to the actions.
+        // Ctrl+Tab moves to the next tab.
         await Press(ctrl, 0x09);
-        await Task.Delay(500);
+        await Task.Delay(700);
         Shot("settings-actions");
         await Press(ctrl, 0x09);
         await Task.Delay(500);
@@ -282,6 +283,19 @@ void Expect(bool condition, string problem)
     if (!condition) throw new InvalidOperationException(problem);
 }
 
+// Compares how much dark text there is in the left and right half of the first line in the preview.
+bool TextIsOnTheRight()
+{
+    Native.GetWindowRect(Win32.GetForegroundWindow(), out var area);
+    int width = area.Right - area.Left - 100, left = 0, right = 0;
+    using var bitmap = new Bitmap(width, 30);
+    using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(area.Left + 40, area.Top + 48, 0, 0, bitmap.Size);
+    for (var x = 0; x < width; x++)
+        for (var y = 0; y < bitmap.Height; y++)
+            if (bitmap.GetPixel(x, y).GetBrightness() < 0.4) _ = x < width / 2 ? left++ : right++;
+    return right > left;
+}
+
 void Sta(Action action)
 {
     Exception? error = null;
@@ -308,4 +322,7 @@ internal static class Native
 {
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     public static extern int GetWindowText(nint window, System.Text.StringBuilder text, int size);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern bool GetWindowRect(nint window, out Rect area);
+    public struct Rect { public int Left, Top, Right, Bottom; }
 }
