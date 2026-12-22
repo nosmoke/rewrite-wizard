@@ -1,0 +1,26 @@
+name: Temporary update check
+on: { push: { branches: [update-check] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/nosmoke/rewrite-wizard/releases/download/v0.3.1/RewriteWizard-win-Setup.exe -OutFile s.exe
+          New-Item -ItemType Directory -Force "$env:APPDATA\Rewrite Wizard" | Out-Null
+          '{"SetupDone":true}' | Set-Content "$env:APPDATA\Rewrite Wizard\settings.json"
+          Start-Process ./s.exe --silent -Wait
+          Get-Process RewriteWizard -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process (Get-ChildItem "$env:LOCALAPPDATA\*\current\RewriteWizard.exe")[0].FullName
+          Start-Sleep 80
+          Write-Host '--- error file'; Get-Content "$env:APPDATA\Rewrite Wizard\last-error.txt" -ErrorAction SilentlyContinue
+          Write-Host '--- settings'; Get-Content "$env:APPDATA\Rewrite Wizard\settings.json" | Select-String LastUpdateCheck
+          Write-Host '--- window'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $a=[Windows.Automation.AutomationElement]
+          $id=(Get-Process RewriteWizard)[0].Id
+          $w=$a::RootElement.FindAll('Children',(New-Object Windows.Automation.PropertyCondition($a::ProcessIdProperty,$id)))
+          foreach($x in $w){ $x.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | % { $_.Current.Name } | ? { $_ } | select -First 60 }
+          Write-Host '--- updater log'; Get-ChildItem "$env:LOCALAPPDATA","$env:TEMP" -Recurse -Filter velopack*.log -ErrorAction SilentlyContinue | % { $_.FullName; Get-Content $_.FullName -Tail 40 }
