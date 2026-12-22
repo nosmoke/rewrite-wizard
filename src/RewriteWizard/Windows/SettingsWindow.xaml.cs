@@ -15,7 +15,7 @@ namespace RewriteWizard.Windows;
 public partial class SettingsWindow : Window
 {
     /// <summary>The position of the What's new page.</summary>
-    public const int WhatsNewPage = 4;
+    public const int WhatsNewPage = 5;
 
     private static readonly (string Id, string Name)[] Models =
     [
@@ -89,7 +89,7 @@ public partial class SettingsWindow : Window
         List.SelectedIndex = 0;
         Add.Click += (_, _) =>
         {
-            _actions.Add(new WritingAction { Name = "New action", Instruction = "Describe what should be done with the text." });
+            _actions.Add(new WritingAction { Name = "New action", MyStyle = true, Instruction = "Describe what should be done with the text." });
             List.SelectedIndex = _actions.Count - 1;
             List.ScrollIntoView(List.SelectedItem);
             ActionName.Focus();
@@ -101,6 +101,9 @@ public partial class SettingsWindow : Window
         Reset.Click += (_, _) => ResetSelected();
         ShowAction();
 
+        Samples.Text = settings.StyleSamples;
+        WordsToUse.Text = settings.WordsToUse;
+        WordsToAvoid.Text = settings.WordsToAvoid;
         Language1.Text = settings.Language1;
         Language2.Text = settings.Language2;
         StartWithWindows.IsChecked = settings.SetupDone ? Autostart.Enabled : true;
@@ -442,7 +445,9 @@ public partial class SettingsWindow : Window
     {
         if (Selected is not { } action) return;
         var index = List.SelectedIndex;
-        _actions[index] = DefaultActions.Create().Single(a => a.Id == action.Id);
+        var original = DefaultActions.Create().Single(a => a.Id == action.Id);
+        original.MyStyle = DefaultActions.UsesStyle(original.Id);
+        _actions[index] = original;
         List.SelectedIndex = index;
     }
 
@@ -454,6 +459,9 @@ public partial class SettingsWindow : Window
         _settings.Connection = ChosenConnection;
         KeepModels();
         _settings.MenuShortcut = MenuKey.Shortcut;
+        _settings.StyleSamples = Samples.Text.Trim();
+        _settings.WordsToUse = WordsToUse.Text.Trim();
+        _settings.WordsToAvoid = WordsToAvoid.Text.Trim();
         _settings.Language1 = Language1.Text.Trim();
         _settings.Language2 = Language2.Text.Trim();
         _settings.KeepFormatting = KeepFormatting.IsChecked == true;

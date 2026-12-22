@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 namespace RewriteWizard.Core;
 
 /// <summary>A result to show and paste. Html is clipboard data, and null when there is no formatting to keep.</summary>
-public sealed record Answer(string Text, byte[]? Html = null);
+/// <param name="Reply">The answer as it arrived, with its stand-ins, for a follow-up request. Only set together with Html.</param>
+public sealed record Answer(string Text, byte[]? Html = null, string Reply = "");
 
 /// <summary>
 /// Text copied with its formatting. Claude gets short stand-ins such as &lt;b_1&gt; in place of the real HTML tags.
@@ -128,6 +129,9 @@ public sealed partial class FormattedText
         }
     }
 
+    /// <summary>The original, written out the way <see cref="Apply"/> does, so that the two can be compared.</summary>
+    public string Original => Apply(Markup).Text;
+
     private static bool IsVisible(string tag, string html)
     {
         // Google Docs wraps everything in a <b> that is not bold.
@@ -188,7 +192,7 @@ public sealed partial class FormattedText
             body = _original[.._original.IndexOf(trimmed, StringComparison.Ordinal)].Trim('\r', '\n') + body
                 + _original[_original.TrimEnd().Length..].Trim('\r', '\n');
         }
-        return new(TextTools.FitToOriginal(_original, plain.ToString()), Pack(body));
+        return new(TextTools.FitToOriginal(_original, plain.ToString()), Pack(body), reply);
 
         Answer Damaged() => new(TextTools.FitToOriginal(_original, Strip(reply)));
 

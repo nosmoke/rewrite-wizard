@@ -271,6 +271,7 @@
                   <TextBlock Text="Instruction" Style="{StaticResource Label}"/>
                   <TextBox Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
                            VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="8000" AutomationProperties.Name="Instruction"/>
+                  <CheckBox Content="Write in my style" IsChecked="{Binding MyStyle}" Margin="0,14,0,0" ToolTip="Uses what you entered on the My style page."/>
                   <WrapPanel Margin="0,14,0,0">
                     <Button x:Name="Reset" Content="Restore the original" Margin="0,0,8,0"/>
                     <Button x:Name="Delete" Content="Delete" Foreground="{DynamicResource SystemFillColorCriticalBrush}"/>
@@ -280,6 +281,26 @@
             </ScrollViewer>
           </Grid>
         </DockPanel>
+      </TabItem>
+
+      <TabItem Header="My style" Tag="&#xE77B;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="My style" Style="{StaticResource PageTitle}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <TextBlock Text="Samples of your writing" FontWeight="SemiBold"/>
+            <TextBlock Style="{StaticResource Hint}" Text="Paste two or three texts you wrote yourself, such as emails. Results will copy their tone, not what they say. If you write in more than one language, add a sample of each."/>
+            <TextBox x:Name="Samples" AcceptsReturn="True" TextWrapping="Wrap" Height="210" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                     MaxLength="12000" SpellCheck.IsEnabled="False" AutomationProperties.Name="Samples of your writing"/>
+          </StackPanel></Border>
+          <Border Style="{StaticResource Card}">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Text="Words to use" Style="{StaticResource Label}"/><TextBox x:Name="WordsToUse" MaxLength="1000" AutomationProperties.Name="Words to use"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Text="Words to avoid" Style="{StaticResource Label}"/><TextBox x:Name="WordsToAvoid" MaxLength="1000" AutomationProperties.Name="Words to avoid"/></StackPanel>
+            </Grid>
+          </Border>
+          <TextBlock Style="{StaticResource Hint}" Text="Rewrite, Friendly, Professional, Concise and your own requests use this. You can change that for each action under Actions. What you enter here is saved on this PC and sent along with those requests, so leave out anything private."/>
+        </StackPanel></ScrollViewer>
       </TabItem>
 
       <TabItem Header="Appearance" Tag="&#xE790;">
@@ -372,7 +393,7 @@
           </StackPanel></Border>
           <TextBlock Text="Your privacy" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}">
-            <TextBlock TextWrapping="Wrap" Text="Your text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text. API keys and your ChatGPT sign-in stay on this PC, protected by your Windows account."/>
+            <TextBlock TextWrapping="Wrap" Text="Your text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text, except the samples you add under My style. API keys and your ChatGPT sign-in stay on this PC, protected by your Windows account."/>
           </Border>
           <TextBlock Text="License" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}"><StackPanel>

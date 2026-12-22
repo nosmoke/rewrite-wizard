@@ -29,6 +29,11 @@ public sealed class AppSettings
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
+    /// <summary>Texts by the user, to copy the tone from.</summary>
+    public string StyleSamples { get; set; } = "";
+    public string WordsToUse { get; set; } = "";
+    public string WordsToAvoid { get; set; } = "";
+    public bool ShowChanges { get; set; } = true;
     public bool KeepFormatting { get; set; } = true;
     public ThemeChoice Theme { get; set; } = ThemeChoice.SameAsWindows;
     public UpdateMode Updates { get; set; } = UpdateMode.AskDaily;
@@ -75,6 +80,9 @@ public sealed class AppSettings
         ChatGptStrongModel ??= "";
         if (string.IsNullOrWhiteSpace(Language1)) Language1 = "English";
         if (string.IsNullOrWhiteSpace(Language2)) Language2 = "Hebrew";
+        StyleSamples ??= "";
+        WordsToUse ??= "";
+        WordsToAvoid ??= "";
         MenuShortcut ??= "";
         SkippedVersion ??= "";
         Actions ??= DefaultActions.Create();
@@ -82,6 +90,7 @@ public sealed class AppSettings
         foreach (var action in Actions)
         {
             action.Shortcut ??= "";
+            action.MyStyle ??= DefaultActions.UsesStyle(action.Id ?? "");
             if (string.IsNullOrWhiteSpace(action.Id)) action.Id = Guid.NewGuid().ToString("N");
         }
         return this;
@@ -101,7 +110,7 @@ public sealed class SettingsStore(string folder)
 
     public AppSettings Load()
     {
-        if (!File.Exists(FilePath)) return new AppSettings();
+        if (!File.Exists(FilePath)) return new AppSettings().Normalize();
         try
         {
             return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new()).Normalize();
@@ -110,7 +119,7 @@ public sealed class SettingsStore(string folder)
         {
             // Keep the unreadable file, so that custom actions in it can be recovered by hand.
             File.Copy(FilePath, FilePath + ".broken", overwrite: true);
-            return new AppSettings();
+            return new AppSettings().Normalize();
         }
     }
 

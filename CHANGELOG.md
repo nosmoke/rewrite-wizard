@@ -2,6 +2,16 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.4.0
+
+A better preview, and results that sound more like you.
+
+### New
+
+- The preview marks what changed: added words are underlined and removed words are crossed out. Turn off "Show changes" to edit the text.
+- Ask for another change in the preview, such as "shorter" or "warmer". "Back" returns to the previous result.
+- Settings has a new page, "My style". Add a few texts you wrote, and words to use or avoid, and rewrites will sound more like you. You choose which actions use it.
+
 ## 0.3.1
 
 A new icon.

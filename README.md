@@ -44,10 +44,11 @@ OpenAI decides which plans can be used in other apps, and its [help pages](https
 
 Every shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wizard hat icon next to the clock.
 
-In a preview, press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
+A preview marks what changed. Type a request such as "shorter" to change the result again, or turn off **Show changes** to edit it yourself. Press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
 
 ### Good to know
 
+- To make results sound like you, add a few texts you wrote under **Settings > My style**. They are saved on your PC and sent along with the actions that use them.
 - Bold text, links, lists and fonts stay when text is replaced, in apps that copy them. If the result looks wrong in one of your apps, turn this off in **Settings > General**. A result that you edit in the preview is pasted as plain text.
 - Apps that run as administrator can't be read.
 
@@ -61,7 +62,7 @@ See the [roadmap](ROADMAP.md).
 
 ## Privacy
 
-- Text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text.
+- Text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text, except the samples you add under **Settings > My style**.
 - API keys are kept in Windows Credential Manager. A ChatGPT sign-in is kept in an encrypted file that only your Windows account can open.
 - Your settings are in `%APPDATA%\Rewrite Wizard`.
 - Anthropic's or OpenAI's own terms cover what they receive. The app asks OpenAI not to store requests for later use. Some Claude models, Claude Opus 5.6 among them, keep requests for up to 30 days.

@@ -52,8 +52,12 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
     $text = $reader.ReadToEnd()
     ($args -join '|') | Set-Content "$PSScriptRoot\args.txt"
     $body = [regex]::Match($text, '(?s)<selected_text>\n(.*)\n</selected_text>').Groups[1].Value
+    [IO.File]::WriteAllText("$PSScriptRoot\input.txt", $text)
+    $result = "+ $body"
+    $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
+    if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
-    @{ is_error = $false; result = "+ $body" } | ConvertTo-Json -Compress
+    @{ is_error = $false; result = $result } | ConvertTo-Json -Compress
     """);
 
 var store = new SettingsStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rewrite Wizard"));
@@ -115,6 +119,61 @@ try
         Shot("preview");
         await Press(ctrl, enter);
         await Until(() => Text() == "+ Please fix this", 5000);
+    });
+
+    await Check("The preview marks changes, takes a follow-up request, and can go back", async () =>
+    {
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        _ = Find(preview, "Changes");
+        // The box for a follow-up request has the focus, so the user can just type.
+        await Press('A');
+        await Press('B');
+        await Press(enter);
+        await Task.Delay(4000);
+        Shot("preview-follow-up");
+        await Press(ctrl, enter);
+        await Until(() => Text() == "ab + Please fix this", 5000);
+
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        await Press('A');
+        await Press(enter);
+        await Task.Delay(4000);
+        Click(preview, "Back");
+        await Task.Delay(300);
+        ((TogglePattern)Find(preview, "ShowChanges").GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+        await Task.Delay(300);
+        Shot("preview-plain");
+        _ = Find(preview, "Text");
+        await Press(ctrl, enter);
+        await Until(() => Text() == "+ Please fix this", 5000);
+        Expect(!store.Load().ShowChanges, "the choice to hide changes was not kept");
+    });
+
+    await Check("Writing samples go along with a rewrite, but not with a fix, and never on the command line", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, StyleSamples = "Hey team, quick one." }.Normalize());
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        await Press(escape);
+        Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Hey team"), "the samples were not sent");
+        Expect(!File.ReadAllText(Path.Combine(fake, "args.txt")).Contains("Hey team"), "the samples are on the command line");
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "+ Please fix this", 15000);
+        Expect(!File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Hey team"), "the samples were sent with a fix");
     });
 
     await Check("The other app never sees the shortcut", async () =>
@@ -187,7 +246,7 @@ try
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(500);
         // Ctrl+Tab moves to the next page.
-        foreach (var page in new[] { "connection", "actions", "appearance", "general", "whats-new", "about" })
+        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
         {
             Shot("settings-light-" + page);
             await Press(ctrl, 0x09);
@@ -218,7 +277,7 @@ try
         using var second = Process.Start(app);
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(700);
-        foreach (var page in new[] { "connection", "actions", "appearance", "general", "whats-new", "about" })
+        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
         {
             Shot("settings-dark-" + page);
             Expect(Brightness() < 0.4, $"the {page} page is light");
