@@ -21,7 +21,6 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 - **Repeat the last action** with one shortcut.
 - **Different actions per app,** such as a professional tone in Outlook and AI prompt in a code editor.
-- **Hebrew menus and settings.** The app's own text is only in English today.
 
 ### Claude and ChatGPT
 

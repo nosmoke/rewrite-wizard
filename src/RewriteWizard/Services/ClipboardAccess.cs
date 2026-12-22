@@ -84,7 +84,7 @@ internal static class ClipboardAccess
             if (Win32.OpenClipboard(App.MessageWindow)) return;
             await Task.Delay(25);
         }
-        throw new InvalidOperationException("Another app is using the clipboard. Try again.");
+        throw new InvalidOperationException(Tr("Another app is using the clipboard. Try again."));
     }
 
     private static unsafe byte[]? Read(uint format)

@@ -38,7 +38,7 @@ internal static class IdToken
         }
     }
 
-    private static AiException Bad(Exception? e = null) => new("The ChatGPT sign-in could not be verified. Check that your PC's clock is right, then try again.", e);
+    private static AiException Bad(Exception? e = null) => new(Tr("The ChatGPT sign-in could not be verified. Check that your PC's clock is right, then try again."), e);
 
     private static string? Text(JsonElement json, string name) =>
         json.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

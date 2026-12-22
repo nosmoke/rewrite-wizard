@@ -69,15 +69,17 @@ public partial class App : Application
         DispatcherUnhandledException += (_, e) =>
         {
             LogError(e.Exception);
-            _tray?.Notify("Something went wrong", e.Exception.Message);
+            _tray?.Notify(Tr("Something went wrong"), e.Exception.Message);
             e.Handled = true;
         };
         Settings = _store.Load();
+        UseLanguage();
         ThemeService.Use(Settings.Theme);
         _messages = new HwndSource(new HwndSourceParameters("RewriteWizard") { ParentWindow = -3, WindowStyle = 0 });
         MessageWindow = _messages.Handle;
         _hotkeys = new HotkeyService(_messages);
         _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), Quit);
+        _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
 
         _updateTimer.Tick += async (_, _) =>
@@ -89,7 +91,7 @@ public partial class App : Application
         _updateTimer.Start();
 
         if (!Settings.SetupDone) ShowSettings();
-        else if (!background) _tray.Notify("Rewrite Wizard is running", $"Select text anywhere and press {Settings.MenuShortcut}.");
+        else if (!background) _tray.Notify(Tr("Rewrite Wizard is running"), Tr("Select text anywhere and press {0}.", Settings.MenuShortcut));
     }
 
     private void Quit()
@@ -117,12 +119,12 @@ public partial class App : Application
 
     internal void ResumeHotkeys(bool announceRefused = false)
     {
-        var items = new List<(string, string, Action)> { ("Menu", Settings.MenuShortcut, () => _ = OpenMenuAsync()) };
+        var items = new List<(string, string, Action)> { (Tr("Menu"), Settings.MenuShortcut, () => _ = OpenMenuAsync()) };
         items.AddRange(Settings.Actions.Where(a => a.Enabled)
             .Select(a => (a.Name, a.Shortcut, (Action)(() => _ = RunFromShortcutAsync(a)))));
         var refused = _hotkeys.Register(items);
         if (announceRefused && refused.Count > 0)
-            _tray.Notify("Some shortcuts are taken", $"Another app uses: {string.Join(", ", refused)}. Choose others in Settings.");
+            _tray.Notify(Tr("Some shortcuts are taken"), Tr("Another app uses: {0}. Choose others in Settings.", string.Join(", ", refused)));
     }
 
     private async Task<Selection?> CaptureAsync()
@@ -132,7 +134,7 @@ public partial class App : Application
         try { return await SelectionService.CaptureAsync(); }
         catch (InvalidOperationException e)
         {
-            _tray.Notify("Could not read the selection", e.Message);
+            _tray.Notify(Tr("Could not read the selection"), e.Message);
             return null;
         }
         finally { _capturing = false; }
@@ -168,16 +170,16 @@ public partial class App : Application
     internal static IAiClient CreateClient(AppSettings settings, string? key = null)
     {
         if (settings.Connection == ConnectionKind.ChatGptPlan)
-            return ChatGpt.SignedIn ? new OpenAiClient(ChatGpt) : throw new AiException("Open Settings and choose Continue with ChatGPT first.");
+            return ChatGpt.SignedIn ? new OpenAiClient(ChatGpt) : throw new AiException(Tr("Open Settings and choose Continue with ChatGPT first."));
         if (settings.Connection == ConnectionKind.ClaudeCode)
         {
             var path = ClaudeCodeClient.Find()
-                ?? throw new AiException("Claude Code was not found on this PC. Install it, then try again.");
+                ?? throw new AiException(Tr("Claude Code was not found on this PC. Install it, then try again."));
             return new ClaudeCodeClient(path, Path.Combine(Path.GetTempPath(), "RewriteWizard"));
         }
         var openAi = settings.Connection == ConnectionKind.OpenAiKey;
         key ??= KeyVault.Read(openAi ? KeyVault.OpenAi : KeyVault.Claude);
-        if (string.IsNullOrWhiteSpace(key)) throw new AiException($"Add your {(openAi ? "OpenAI" : "Claude")} API key in Settings first.");
+        if (string.IsNullOrWhiteSpace(key)) throw new AiException(Tr("Add your {0} API key in Settings first.", openAi ? "OpenAI" : "Claude"));
         return openAi ? new OpenAiClient(key.Trim(), OpenAiServer) : new ApiClaudeClient(key.Trim());
     }
 
@@ -197,7 +199,7 @@ public partial class App : Application
     {
         if (string.IsNullOrWhiteSpace(selection.Text) && action.Id != DefaultActions.AskId)
         {
-            _tray.Notify("No text selected", "Select some text first. Apps that run as administrator can't be read.");
+            _tray.Notify(Tr("No text selected"), Tr("Select some text first. Apps that run as administrator can't be read."));
             return;
         }
         _job?.Cancel();
@@ -215,11 +217,11 @@ public partial class App : Application
             var result = await AskAsync(action, selection, null, null, job.Token);
             busy.Close();
             if (!await SelectionService.PasteAsync(selection.Window, result))
-                ShowResult(action, selection, result, "You moved to another window, so nothing was replaced.");
+                ShowResult(action, selection, result, Tr("You moved to another window, so nothing was replaced."));
         }
         catch (OperationCanceledException) { }
-        catch (AiException e) { _tray.Notify(action.Name + " did not work", e.Link is null ? e.Message : e.Message + " Click here to manage usage.", e.Link); }
-        catch (InvalidOperationException e) { _tray.Notify(action.Name + " did not work", e.Message); }
+        catch (AiException e) { _tray.Notify(Tr("{0} did not work", action.Name), e.Link is null ? e.Message : e.Message + " " + Tr("Click here to manage usage."), e.Link); }
+        catch (InvalidOperationException e) { _tray.Notify(Tr("{0} did not work", action.Name), e.Message); }
         finally
         {
             busy.Close();
@@ -246,7 +248,7 @@ public partial class App : Application
             try { pasted = await SelectionService.PasteAsync(selection.Window, answer.Html is null ? new(TextTools.FitToOriginal(selection.Text, answer.Text)) : answer); }
             catch (InvalidOperationException) { }
             if (pasted) window.Close();
-            else window.ShowAgain("The original window could not be reached. Copy the text instead.");
+            else window.ShowAgain(Tr("The original window could not be reached. Copy the text instead."));
         };
         window.Show();
         WindowTools.BringToFront(new WindowInteropHelper(window).Handle);
@@ -283,24 +285,32 @@ public partial class App : Application
         settings.SetupDone = true;
         _store.Save(settings);
         Settings = settings;
+        UseLanguage();
+        _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
+    }
+
+    private void UseLanguage()
+    {
+        Texts.Use(Settings.AppLanguage);
+        DefaultActions.TranslateNames(Settings.Actions, Texts.IsHebrew);
     }
 
     private async Task CheckFromTrayAsync()
     {
-        if (await CheckForUpdatesAsync(asked: true) is { } answer) _tray.Notify("Check for new versions", answer);
+        if (await CheckForUpdatesAsync(asked: true) is { } answer) _tray.Notify(Tr("Check for new versions"), answer);
     }
 
     /// <summary>Shows a new version on the What's new page. Returns what to tell the user when there is none.</summary>
     internal async Task<string?> CheckForUpdatesAsync(bool asked)
     {
-        if (!_updates.CanUpdate) return "This copy was not installed with the setup file, so it can't update itself.";
+        if (!_updates.CanUpdate) return Tr("This copy was not installed with the setup file, so it can't update itself.");
         try
         {
             var update = await _updates.CheckAsync();
             Settings.LastUpdateCheck = DateTimeOffset.UtcNow;
             _store.Save(Settings);
-            if (update is null) return $"You have the newest version, {UpdateService.CurrentVersion}.";
+            if (update is null) return Tr("You have the newest version, {0}.", UpdateService.CurrentVersion);
             var version = update.TargetFullRelease.Version.ToString();
             if (!asked && version == Settings.SkippedVersion) return null;
             ShowSettingsPage(SettingsWindow.WhatsNewPage);
@@ -311,7 +321,7 @@ public partial class App : Application
         {
             // The daily check stays quiet, for example when the PC is offline.
             LogError(e);
-            return "Could not check for new versions. Check your internet connection and try again.";
+            return UpdateProblem.Explain(e);
         }
     }
 

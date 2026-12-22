@@ -29,9 +29,9 @@ internal sealed class SignInListener : IDisposable
                 var values = Read(await ReadHeadAsync(stream, limit.Token));
                 var ours = values is not null && values.GetValueOrDefault("state") == state;
                 var (status, text) = !ours ? ("404 Not Found", "Nothing here.")
-                    : values!.ContainsKey("code") ? ("200 OK", "Almost done. You can close this tab and go back to Rewrite Wizard.")
-                    : ("200 OK", "ChatGPT was not connected. You can close this tab and go back to Rewrite Wizard.");
-                var page = Encoding.UTF8.GetBytes("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Rewrite Wizard</title>"
+                    : values!.ContainsKey("code") ? ("200 OK", Tr("Almost done. You can close this tab and go back to Rewrite Wizard."))
+                    : ("200 OK", Tr("ChatGPT was not connected. You can close this tab and go back to Rewrite Wizard."));
+                var page = Encoding.UTF8.GetBytes($"<!doctype html><html {(Texts.IsHebrew ? "lang=\"he\" dir=\"rtl\"" : "lang=\"en\"")}><meta charset=\"utf-8\"><title>Rewrite Wizard</title>"
                     + $"<body style=\"font:18px 'Segoe UI',sans-serif;margin:15vh auto;max-width:32em;padding:0 1em\"><h1>Rewrite Wizard</h1><p>{text}</p></body></html>");
                 var head = $"HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {page.Length}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n";
                 await stream.WriteAsync(Encoding.ASCII.GetBytes(head), limit.Token);

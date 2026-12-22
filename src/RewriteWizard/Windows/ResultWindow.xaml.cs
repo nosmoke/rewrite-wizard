@@ -32,6 +32,8 @@ public partial class ResultWindow : Window
         bool showChanges)
     {
         InitializeComponent();
+        UiLanguage.Apply(this);
+        UiLanguage.FollowText(More);
         Title = title;
         _ask = ask;
         _original = original;
@@ -55,7 +57,7 @@ public partial class ResultWindow : Window
             try
             {
                 await ClipboardAccess.WriteTextAsync(Current, temporary: false);
-                ShowNote("Copied.");
+                ShowNote(Tr("Copied."));
             }
             catch (InvalidOperationException e) { ShowNote(e.Message); }
         };
@@ -64,11 +66,7 @@ public partial class ResultWindow : Window
         ShowChanges.Unchecked += (_, _) => ChooseView();
         Send.Click += (_, _) => AskForChange();
         Back.Click += (_, _) => GoBack();
-        More.TextChanged += (_, _) =>
-        {
-            MoreHint.Visibility = More.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            More.FlowDirection = TextTools.IsRightToLeft(More.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        };
+        More.TextChanged += (_, _) => MoreHint.Visibility = More.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Close();
@@ -86,7 +84,7 @@ public partial class ResultWindow : Window
         // Kept while the text is untouched. An edited text has no place for the formatting.
         Text.TextChanged += (_, _) =>
         {
-            if (_answer?.Html is not null && Edited) ShowNote("You edited the text, so it will be pasted without bold, links and lists.");
+            if (_answer?.Html is not null && Edited) ShowNote(Tr("You edited the text, so it will be pasted without bold, links and lists."));
         };
     }
 
@@ -191,7 +189,7 @@ public partial class ResultWindow : Window
         _answer = answer;
         Fill(answer.Text.Trim());
         SetBusy(false);
-        ShowNote(answer.Html is not null && _original is not null ? "Bold text, links and lists will be kept, even though they don't show here." : null);
+        ShowNote(answer.Html is not null && _original is not null ? Tr("Bold text, links and lists will be kept, even though they don't show here.") : null);
     }
 
     private void Fill(string text)
@@ -215,7 +213,7 @@ public partial class ResultWindow : Window
         ShowChanges.Visibility = _original is null || IsBusy ? Visibility.Collapsed : Visibility.Visible;
         var parts = _original is null || IsBusy || Text.Text.Trim().Length == 0 ? null : TextDiff.Compare(_original, Text.Text);
         ShowChanges.IsEnabled = parts is not null;
-        ShowChanges.Content = parts is null ? "Too different to show changes" : "Show changes";
+        ShowChanges.Content = parts is null ? Tr("Too different to show changes") : Tr("Show changes");
         var show = parts is not null && ShowChanges.IsChecked == true;
         Changes.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         Text.Visibility = show ? Visibility.Collapsed : Visibility.Visible;

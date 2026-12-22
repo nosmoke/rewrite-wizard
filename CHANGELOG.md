@@ -2,6 +2,21 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.5.0
+
+The app speaks Hebrew, and update checks work.
+
+### New
+
+- The menu, the settings and the messages can also be shown in Hebrew, laid out from right to left. Choose the language under Settings > General.
+- The release notes in the app are in Hebrew too.
+- Text boxes in the settings follow the direction of the language you write in.
+
+### Fixed
+
+- Checking for new versions could fail when many requests to GitHub came from your internet address. The app now checks in a way that has no such limit.
+- When a check for new versions fails, the message gives the real reason. It used to blame the internet connection every time.
+
 ## 0.4.0
 
 A better preview, and results that sound more like you.

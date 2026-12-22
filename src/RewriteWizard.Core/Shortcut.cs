@@ -43,11 +43,11 @@ public sealed record Shortcut(ShortcutModifiers Modifiers, int VirtualKey)
     {
         get
         {
-            if (KeyName(VirtualKey) is null) return "That key can't be used in a shortcut.";
+            if (KeyName(VirtualKey) is null) return Tr("That key can't be used in a shortcut.");
             var functionKey = VirtualKey is >= 0x70 and <= 0x87;
             // Shift+A or A alone would block ordinary typing in every app.
-            if ((Modifiers & ~ShortcutModifiers.Shift) == 0 && !functionKey) return "Add Ctrl, Alt or the Windows key.";
-            return Reserved.Contains(this) ? "That shortcut is needed for copying, pasting or undoing." : null;
+            if ((Modifiers & ~ShortcutModifiers.Shift) == 0 && !functionKey) return Tr("Add Ctrl, Alt or the Windows key.");
+            return Reserved.Contains(this) ? Tr("That shortcut is needed for copying, pasting or undoing.") : null;
         }
     }
 

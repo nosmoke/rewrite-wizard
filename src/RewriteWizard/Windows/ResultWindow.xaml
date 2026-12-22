@@ -30,7 +30,7 @@
       <TextBox x:Name="Text" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                VerticalContentAlignment="Top" SpellCheck.IsEnabled="False" AutomationProperties.Name="Result"/>
       <!-- Struck through and underlined, so that the marks don't depend on color alone. -->
-      <RichTextBox x:Name="Changes" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" AutomationProperties.Name="Changes"/>
+      <RichTextBox x:Name="Changes" FlowDirection="LeftToRight" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" AutomationProperties.Name="Changes"/>
     </Grid>
   </DockPanel>
 </Window>

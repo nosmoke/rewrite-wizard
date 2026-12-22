@@ -19,13 +19,15 @@ public partial class MenuWindow : Window
     public MenuWindow(IReadOnlyList<WritingAction> actions, string text, string assistant)
     {
         InitializeComponent();
+        UiLanguage.Apply(this);
+        UiLanguage.FollowText(Ask);
         _hasText = !string.IsNullOrWhiteSpace(text);
-        AskHint.Text = _hasText ? "Describe a change, or pick one below" : $"Ask {assistant} anything";
+        AskHint.Text = _hasText ? Tr("Describe a change, or pick one below") : Tr("Ask {0} anything", assistant);
         List.ItemsSource = actions.Select((a, i) => new Row(i < 9 ? $"{i + 1}" : "", a)).ToList();
         if (!_hasText)
         {
             List.Visibility = Visibility.Collapsed;
-            Empty.Text = $"No text is selected. You can still ask {assistant} something above.";
+            Empty.Text = Tr("No text is selected. You can still ask {0} something above.", assistant);
             Empty.Visibility = Visibility.Visible;
         }
         SourceInitialized += (_, _) => WindowTools.RoundCorners(new System.Windows.Interop.WindowInteropHelper(this).Handle);
@@ -38,11 +40,7 @@ public partial class MenuWindow : Window
         Activated += (_, _) => FocusStart();
         Deactivated += (_, _) => CloseOnce();
         Closing += (_, _) => _closing = true;
-        Ask.TextChanged += (_, _) =>
-        {
-            AskHint.Visibility = Ask.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Ask.FlowDirection = TextTools.IsRightToLeft(Ask.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        };
+        Ask.TextChanged += (_, _) => AskHint.Visibility = Ask.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         List.PreviewMouseLeftButtonUp += (_, e) =>
         {
             if (ItemsControl.ContainerFromElement(List, (DependencyObject)e.OriginalSource) is ListBoxItem { Content: Row row }) Choose(row.Action);

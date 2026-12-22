@@ -8,6 +8,9 @@ public enum ConnectionKind { ApiKey, ClaudeCode, ChatGptPlan, OpenAiKey }
 
 public enum ThemeChoice { SameAsWindows, Light, Dark }
 
+/// <summary>The language of the app itself.</summary>
+public enum LanguageChoice { SameAsWindows, English, Hebrew }
+
 public enum UpdateMode { AskDaily, Manual }
 
 public sealed class AppSettings
@@ -27,6 +30,7 @@ public sealed class AppSettings
     public string ChatGptQuickModel { get; set; } = "";
     public string ChatGptStrongModel { get; set; } = "";
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
+    public LanguageChoice AppLanguage { get; set; } = LanguageChoice.SameAsWindows;
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
     /// <summary>Texts by the user, to copy the tone from.</summary>

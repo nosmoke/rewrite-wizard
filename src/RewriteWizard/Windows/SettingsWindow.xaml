@@ -82,7 +82,7 @@
           <ControlTemplate TargetType="Button">
             <Border x:Name="Back" Background="{TemplateBinding Background}" CornerRadius="6" Padding="12,7">
               <StackPanel Orientation="Horizontal">
-                <Path Data="{StaticResource ChatGptLogo}" Fill="{TemplateBinding Foreground}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0"/>
+                <Path FlowDirection="LeftToRight" Data="{StaticResource ChatGptLogo}" Fill="{TemplateBinding Foreground}" Width="18" Height="18" Stretch="Uniform" Margin="0,0,8,0"/>
                 <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold" VerticalAlignment="Center"/>
               </StackPanel>
             </Border>
@@ -138,18 +138,18 @@
           <TextBlock Text="Connection" Style="{StaticResource PageTitle}"/>
           <TextBlock Text="Claude" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource KeyCard}"><StackPanel>
-            <RadioButton x:Name="UseKey" GroupName="Connection" Content="Claude API key" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseKey" GroupName="Connection" HorizontalAlignment="Left" Content="Claude API key" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="The fastest option. Billed per use to your Claude Console account, separately from your plan."/>
             <StackPanel x:Name="KeyPanel" Margin="28,10,0,0">
               <DockPanel>
                 <Button x:Name="GetKey" DockPanel.Dock="Right" Content="Get a key" Margin="8,0,0,0"/>
-                <PasswordBox x:Name="Key" AutomationProperties.Name="Claude API key"/>
+                <PasswordBox FlowDirection="LeftToRight" x:Name="Key" AutomationProperties.Name="Claude API key"/>
               </DockPanel>
               <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource CodeCard}"><StackPanel>
-            <RadioButton x:Name="UseCode" GroupName="Connection" Content="My Claude plan, through Claude Code" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseCode" GroupName="Connection" HorizontalAlignment="Left" Content="My Claude plan, through Claude Code" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0"
                        Text="Uses your plan's limits, with no separate bill. A little slower, because Claude Code starts for each request. You install Claude Code and sign in there yourself. For personal use only."/>
             <DockPanel x:Name="CodePanel" Margin="28,10,0,0">
@@ -159,7 +159,7 @@
           </StackPanel></Border>
           <TextBlock Text="ChatGPT" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource PlanCard}"><StackPanel>
-            <RadioButton x:Name="UsePlan" GroupName="Connection" Content="My ChatGPT plan" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UsePlan" GroupName="Connection" HorizontalAlignment="Left" Content="My ChatGPT plan" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0"
                        Text="Uses the usage included in your ChatGPT plan or credits balance, with no API key. You sign in once in your browser. OpenAI decides which plans can do this."/>
             <StackPanel x:Name="PlanPanel" Margin="28,10,0,0">
@@ -183,12 +183,12 @@
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource OpenAiCard}"><StackPanel>
-            <RadioButton x:Name="UseOpenAi" GroupName="Connection" Content="OpenAI API key" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseOpenAi" GroupName="Connection" HorizontalAlignment="Left" Content="OpenAI API key" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Billed per use to your OpenAI API account, separately from a ChatGPT plan."/>
             <StackPanel x:Name="OpenAiPanel" Margin="28,10,0,0">
               <DockPanel>
                 <Button x:Name="GetOpenAiKey" DockPanel.Dock="Right" Content="Get a key" Margin="8,0,0,0"/>
-                <PasswordBox x:Name="OpenAiKey" AutomationProperties.Name="OpenAI API key"/>
+                <PasswordBox FlowDirection="LeftToRight" x:Name="OpenAiKey" AutomationProperties.Name="OpenAI API key"/>
               </DockPanel>
               <TextBlock x:Name="OpenAiKeyHint" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
             </StackPanel>
@@ -230,7 +230,7 @@
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Actions">
                   <ListBox.ItemTemplate><DataTemplate>
                     <DockPanel>
-                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FontSize="12" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Shortcut}" FlowDirection="LeftToRight" FontSize="12" Opacity="0.85" VerticalAlignment="Center" Margin="8,0,0,0"/>
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                   </DataTemplate></ListBox.ItemTemplate>
@@ -269,7 +269,7 @@
                     </StackPanel>
                   </Grid>
                   <TextBlock Text="Instruction" Style="{StaticResource Label}"/>
-                  <TextBox Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
+                  <TextBox x:Name="Instruction" Text="{Binding Instruction, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="150"
                            VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="8000" AutomationProperties.Name="Instruction"/>
                   <CheckBox Content="Write in my style" IsChecked="{Binding MyStyle}" Margin="0,14,0,0" ToolTip="Uses what you entered on the My style page."/>
                   <WrapPanel Margin="0,14,0,0">
@@ -318,6 +318,11 @@
       <TabItem Header="General" Tag="&#xE713;">
         <ScrollViewer Style="{StaticResource Page}"><StackPanel>
           <TextBlock Text="General" Style="{StaticResource PageTitle}"/>
+          <TextBlock Text="Language of the app" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}"><DockPanel>
+            <ComboBox x:Name="AppLanguage" DockPanel.Dock="Right" Width="190" Margin="12,0,0,0" AutomationProperties.Name="Language of the app"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0" VerticalAlignment="Center" Text="For the menu, the settings and messages. It changes when you save."/>
+          </DockPanel></Border>
           <TextBlock Text="Translate between" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}"><StackPanel>
             <Grid>

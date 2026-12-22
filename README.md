@@ -50,6 +50,7 @@ A preview marks what changed. Type a request such as "shorter" to change the res
 
 - To make results sound like you, add a few texts you wrote under **Settings > My style**. They are saved on your PC and sent along with the actions that use them.
 - Bold text, links, lists and fonts stay when text is replaced, in apps that copy them. If the result looks wrong in one of your apps, turn this off in **Settings > General**. A result that you edit in the preview is pasted as plain text.
+- The app itself can be shown in English or Hebrew: **Settings > General**.
 - Apps that run as administrator can't be read.
 
 ## Updates
@@ -81,7 +82,7 @@ dotnet test tests/RewriteWizard.Tests
 To release a new version:
 
 1. Set `<Version>` in `Directory.Build.props`.
-2. Add a section for it to `CHANGELOG.md`. The release fails without one.
+2. Add a section for it to `CHANGELOG.md` and, in Hebrew, to `CHANGELOG.he.md`. The release fails without one.
 3. Run the **Release** workflow on GitHub, on the `main` branch. It runs every test and stops if one fails.
 4. Try the setup file from the draft release it makes, then run the **Publish** workflow with the version number. It publishes the draft and GitHub tags the version, for example `v0.1.0`. To skip the trial, tick `publish` in step 3.
 
