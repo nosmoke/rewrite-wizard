@@ -42,7 +42,7 @@ public partial class App : Application
     public static void Main(string[] args)
     {
         // Must come first: the installer and updater start the app with special arguments.
-        VelopackApp.Build().OnBeforeUninstallFastCallback(_ =>
+        VelopackApp.Build().OnAfterUpdateFastCallback(_ => ShellIcons.Refresh()).OnBeforeUninstallFastCallback(_ =>
         {
             Autostart.Enabled = false;
             KeyVault.Delete(KeyVault.Claude);
@@ -181,11 +181,14 @@ public partial class App : Application
         return openAi ? new OpenAiClient(key.Trim(), OpenAiServer) : new ApiClaudeClient(key.Trim());
     }
 
-    private async Task<Answer> AskAsync(WritingAction action, Selection selection, IProgress<string>? progress, CancellationToken cancel)
+    // An explanation or summary is only shown, so the original formatting has no place in it.
+    private FormattedText? FormattingFor(WritingAction action, Selection selection) =>
+        Settings.KeepFormatting && action.Output != OutputMode.Window ? selection.Formatted : null;
+
+    private async Task<Answer> AskAsync(WritingAction action, Selection selection, FollowUp? followUp, IProgress<string>? progress, CancellationToken cancel)
     {
-        // An explanation or summary is only shown, so the original formatting has no place in it.
-        var formatted = Settings.KeepFormatting && action.Output != OutputMode.Window ? selection.Formatted : null;
-        var request = PromptBuilder.Build(Settings, action, formatted?.Markup ?? selection.Text, formatted is not null);
+        var formatted = followUp is { Formatted: false } ? null : FormattingFor(action, selection);
+        var request = PromptBuilder.Build(Settings, action, formatted?.Markup ?? selection.Text, formatted is not null, followUp);
         var reply = await CreateClient(Settings).CompleteAsync(request, progress, cancel);
         return formatted?.Apply(reply) ?? new Answer(TextTools.FitToOriginal(selection.Text, reply));
     }
@@ -209,7 +212,7 @@ public partial class App : Application
         busy.Show();
         try
         {
-            var result = await AskAsync(action, selection, null, job.Token);
+            var result = await AskAsync(action, selection, null, null, job.Token);
             busy.Close();
             if (!await SelectionService.PasteAsync(selection.Window, result))
                 ShowResult(action, selection, result, "You moved to another window, so nothing was replaced.");
@@ -226,8 +229,15 @@ public partial class App : Application
 
     private void ShowResult(WritingAction action, Selection selection, Answer? ready, string? note)
     {
-        var window = new ResultWindow(action.Name, canReplace: action.Output != OutputMode.Window && selection.Text.Length > 0,
-            (progress, cancel) => AskAsync(action, selection, progress, cancel), ready, note);
+        var canReplace = action.Output != OutputMode.Window && selection.Text.Length > 0;
+        var original = canReplace ? FormattingFor(action, selection)?.Original ?? selection.Text : null;
+        var window = new ResultWindow(action.Name, original,
+            (followUp, progress, cancel) => AskAsync(action, selection, followUp, progress, cancel), ready, note, Settings.ShowChanges);
+        window.ShowChangesChosen += show =>
+        {
+            Settings.ShowChanges = show;
+            _store.Save(Settings);
+        };
         window.Accepted += async answer =>
         {
             window.Hide();
@@ -269,6 +279,7 @@ public partial class App : Application
     {
         settings.LastUpdateCheck = Settings.LastUpdateCheck;
         settings.SkippedVersion = Settings.SkippedVersion;
+        settings.ShowChanges = Settings.ShowChanges;
         settings.SetupDone = true;
         _store.Save(settings);
         Settings = settings;

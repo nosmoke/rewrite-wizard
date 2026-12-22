@@ -75,6 +75,9 @@ internal static class ThemeService
         Own("WizardDim", "#625B57", "#B8AFAA", SystemColors.WindowTextColor);
         Own("WizardAccent", "#C2331A", "#FF9A80", SystemColors.HighlightColor);
         Own("WizardOnAccent", "#FFFFFF", "#3A0D03", SystemColors.HighlightTextColor);
+        Own("WizardAdded", "#D8F0DC", "#1F4A2B", SystemColors.WindowColor);
+        Own("WizardAddedText", "#0B5A22", "#B5F0C2", SystemColors.WindowTextColor);
+        Own("WizardRemovedText", "#A3261A", "#FFA79A", SystemColors.WindowTextColor);
         Own("ChatGptButtonBack", "#000000", "#FFFFFF", SystemColors.WindowTextColor);
         Own("ChatGptButtonText", "#FFFFFF", "#000000", SystemColors.WindowColor);
 

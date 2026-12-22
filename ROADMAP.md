@@ -12,11 +12,8 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 ### Writing
 
-- **Show what changed.** Mark the added and removed words in the preview.
 - **Formatting in the preview.** Show bold text, links and lists in the preview, and keep them when you edit the result there.
-- **Follow-up requests.** Ask for another change in the preview, such as "shorter", without starting over.
 - **Draft a reply.** Select a message and get a suggested answer.
-- **Your own style.** Give a few samples of your writing, or words to use and avoid.
 - **More languages.** Pick the target language from a list when you translate.
 - **Preview for one-key fixes.** See the last proofread result and undo it from the app.
 

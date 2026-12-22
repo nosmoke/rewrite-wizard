@@ -17,6 +17,21 @@ function WaitFor([scriptblock]$Condition, [string]$Problem) {
 }
 function StopApp { Get-Process RewriteWizard -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
 
+# How many pixels of the taskbar have the red of the icon that the app had before 0.3.1.
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+function OldIconPixels {
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $image = New-Object System.Drawing.Bitmap $screen.Width, 48
+    [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, $screen.Height - 48, 0, 0, $image.Size)
+    $count = 0
+    for ($x = 0; $x -lt $image.Width; $x++) { for ($y = 0; $y -lt 48; $y++) {
+        $c = $image.GetPixel($x, $y)
+        if ([Math]::Abs($c.R - 194) -lt 14 -and [Math]::Abs($c.G - 51) -lt 14 -and [Math]::Abs($c.B - 26) -lt 14) { $count++ }
+    } }
+    $image.Dispose()
+    $count
+}
+
 Check "The setup file installs without questions" {
     $setup = Start-Process "$Releases\RewriteWizard-win-Setup.exe" '--silent' -PassThru
     Expect ($setup.WaitForExit(120000)) 'setup did not finish'
@@ -54,6 +69,35 @@ Check "Uninstalling removes the app and its startup entry" {
     Expect ($remove.WaitForExit(120000)) 'uninstalling did not finish'
     WaitFor { -not (Test-Path "$home1\current") } 'the app is still there'
     Expect (-not (Get-ItemProperty $run).PSObject.Properties['RewriteWizard']) 'the startup entry is still there'
+}
+Check "The taskbar shows the new icon after an update" {
+    # The uninstaller removes itself a moment after it ends, and would take a new installation with it.
+    WaitFor { -not (Test-Path "$home1\Update.exe") } 'the uninstaller is still there'
+    Start-Sleep 3
+    # Version 0.3.0 is the last one with the old icon.
+    Invoke-WebRequest 'https://github.com/nosmoke/rewrite-wizard/releases/download/v0.3.0/RewriteWizard-win-Setup.exe' -OutFile old-setup.exe
+    $setup = Start-Process ./old-setup.exe '--silent' -PassThru
+    Expect ($setup.WaitForExit(120000)) 'the old setup did not finish'
+    WaitFor { Test-Path "$home1\current\RewriteWizard.exe" } 'the old version is not installed'
+    Start-Sleep 3
+    StopApp
+    # Without settings, the app opens its window, which puts it on the taskbar.
+    Remove-Item $settings -ErrorAction SilentlyContinue
+    $shortcut = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Rewrite Wizard.lnk"
+    Start-Process $shortcut
+    Start-Sleep 6
+    $before = OldIconPixels
+    Expect ($before -gt 100) "the test does not see the old icon ($before pixels)"
+    StopApp
+    $package = (Get-ChildItem "$Releases\*-full.nupkg").FullName
+    $update = Start-Process "$home1\Update.exe" "apply --silent --norestart --package `"$package`"" -PassThru
+    Expect ($update.WaitForExit(120000)) 'the update did not finish'
+    WaitFor { (Get-Content "$home1\current\sq.version" -Raw) -match [regex]::Escape($Version) } 'the new version is not in place'
+    Start-Process $shortcut
+    Start-Sleep 6
+    $after = OldIconPixels
+    StopApp
+    Expect ($after -lt 20) "the old icon is still on the taskbar ($after pixels, $before before)"
 }
 if ($script:failed) { throw "$script:failed install checks failed." }
 Write-Host 'All install checks passed.'

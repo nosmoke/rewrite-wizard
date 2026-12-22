@@ -23,6 +23,8 @@ public sealed class WritingAction
     /// <summary>For example "Ctrl+Shift+1", or empty for none.</summary>
     public string Shortcut { get; set; } = "";
     public bool Enabled { get; set; } = true;
+    /// <summary>Whether the result should sound like the user. Null in files from before 0.4.0.</summary>
+    public bool? MyStyle { get; set; }
 
     public WritingAction Clone() => (WritingAction)MemberwiseClone();
 }
@@ -95,10 +97,13 @@ public static class DefaultActions
         },
     ];
 
+    /// <summary>Fixing mistakes, translating and explaining stay neutral. Everything else can sound like the user.</summary>
+    public static bool UsesStyle(string id) => id is not ("proofread" or "translate" or "ai-prompt" or "explain" or "summary");
+
     /// <summary>The free-text request typed in the menu. It is not stored in the settings.</summary>
     public static WritingAction Ask(string request, bool hasText) => new()
     {
-        Id = AskId, Name = "Ask anything", Instruction = request,
+        Id = AskId, Name = "Ask anything", Instruction = request, MyStyle = true,
         Output = hasText ? OutputMode.Preview : OutputMode.Window,
     };
 }
