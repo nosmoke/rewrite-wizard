@@ -49,6 +49,8 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
             ["resource"] = Resource,
             ["state"] = state,
             ["nonce"] = nonce,
+            // Without this, OpenAI signs a known account in again without asking for the permission that is missing.
+            ["prompt"] = known?.PlanRefused == true ? "consent" : null,
             ["code_challenge_method"] = "S256",
             ["code_challenge"] = Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
         };
@@ -62,7 +64,8 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
                 : $"ChatGPT refused the sign-in ({error}).");
         }
         var clientId = back.GetValueOrDefault("client_id") ?? known?.ClientId;
-        if (clientId is null or NewClient || !back.TryGetValue("code", out var code) || (known is not null && clientId != known.ClientId))
+        var foreign = back.TryGetValue("iss", out var issuer) && issuer != Endpoints.Issuer;
+        if (foreign || clientId is null or NewClient || !back.TryGetValue("code", out var code) || (known is not null && clientId != known.ClientId))
             throw new AiException("The answer from ChatGPT was incomplete. Try again.");
 
         await _oneAtATime.WaitAsync(cancel);
@@ -90,10 +93,10 @@ public sealed class ChatGptSession(IChatGptStore store, OpenAiEndpoints? endpoin
             var account = draft with { Subject = subject, Email = email };
             if (!(Text(reply, "scope") ?? "").Split(' ').Contains(PlanScope) || Text(reply, "refresh_token") is not { } refresh)
             {
-                Keep(account.WithoutTokens());
+                Keep(account.WithoutTokens() with { PlanRefused = true });
                 throw new AiException("You are signed in, but ChatGPT did not allow the use of your plan. Your plan or workspace may not support it. You can use an OpenAI API key instead.");
             }
-            Keep(account with { AccessToken = access, RefreshToken = refresh, ExpiresAt = Expiry(reply) });
+            Keep(account with { AccessToken = access, RefreshToken = refresh, ExpiresAt = Expiry(reply), PlanRefused = false });
             _models = null;
         }
     }

@@ -75,6 +75,8 @@ internal static class ThemeService
         Own("WizardDim", "#625B57", "#B8AFAA", SystemColors.WindowTextColor);
         Own("WizardAccent", "#C2331A", "#FF9A80", SystemColors.HighlightColor);
         Own("WizardOnAccent", "#FFFFFF", "#3A0D03", SystemColors.HighlightTextColor);
+        Own("ChatGptButtonBack", "#000000", "#FFFFFF", SystemColors.WindowTextColor);
+        Own("ChatGptButtonText", "#FFFFFF", "#000000", SystemColors.WindowColor);
 
         // A contrast theme brings its own colors, which must win.
         var accent = Parse(dark ? "#FF9A80" : "#C2331A");

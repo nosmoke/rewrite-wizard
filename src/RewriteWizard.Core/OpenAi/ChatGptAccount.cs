@@ -11,6 +11,8 @@ public sealed record ChatGptAccount
     public string? Email { get; init; }
     public string? AccessToken { get; init; }
     public string? RefreshToken { get; init; }
+    /// <summary>Signed in without permission to use the plan, so the next sign-in has to ask for it again.</summary>
+    public bool PlanRefused { get; init; }
     public DateTimeOffset ExpiresAt { get; init; }
 
     public bool SignedIn => RefreshToken is not null;

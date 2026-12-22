@@ -317,6 +317,25 @@ try
         await Press(escape);
         openAi.ApiBody = null;
     });
+
+    await Check("Signing out of ChatGPT forgets the sign-in, also in the dark theme", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ChatGptPlan, Updates = UpdateMode.Manual, Theme = ThemeChoice.Dark });
+        Start("--background");
+        await Task.Delay(4000);
+        using var second = Process.Start(app);
+        await Until(() => Title() == "Rewrite Wizard settings", 10000);
+        await Task.Delay(700);
+        var settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        Click(settings, "SignOut");
+        await Until(() => Find(settings, "PlanStatus").Current.Name == "Signed out.", 15000);
+        Expect(openAi.Count("/revoke") == 1, "OpenAI was not told");
+        _ = Find(settings, "SignIn");
+        await Task.Delay(300);
+        Shot("chatgpt-signed-out-dark");
+        await Press(escape);
+    });
 }
 finally
 {

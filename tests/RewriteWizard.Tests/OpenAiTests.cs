@@ -128,6 +128,20 @@ public sealed class OpenAiTests : IDisposable
         await Fails(() => SignIn(), "did not allow the use of your plan");
         Assert.False(_session.SignedIn);
         Assert.Null(_store.Saved!.AccessToken);
+        // The next try must ask for the permission again.
+        _server.Scope += " chatgpt.tokens.use.direct";
+        await SignIn();
+        Assert.Equal("consent", Asked(1)["prompt"]);
+        Assert.True(_session.SignedIn);
+        Assert.False(_store.Saved!.PlanRefused);
+    }
+
+    [Fact]
+    public async Task Refuses_an_answer_from_another_sign_in_service()
+    {
+        _server.CallbackIssuer = "https://evil.example";
+        await Fails(() => SignIn(), "incomplete");
+        Assert.Equal(0, _server.Count("/token"));
     }
 
     [Fact]

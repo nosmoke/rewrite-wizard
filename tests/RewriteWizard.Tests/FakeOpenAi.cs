@@ -25,7 +25,7 @@ public sealed class FakeOpenAi : IDisposable
 
     // What the tests change.
     public string Subject = "user-1", Scope = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct";
-    public string? Nonce, Audience, SignInError, RefreshError;
+    public string? Nonce, Audience, SignInError, RefreshError, CallbackIssuer;
     public int Lifetime = 3600, ApiStatus = 200;
     public bool WrongKey, RejectReasoning, RevokeFails;
     public string? ApiBody;
@@ -62,7 +62,7 @@ public sealed class FakeOpenAi : IDisposable
         {
             case "/authorize":
                 _asked = Values(context.Request.Url.Query.TrimStart('?'));
-                context.Response.Redirect(_asked["redirect_uri"] + $"?state={_asked["state"]}&"
+                context.Response.Redirect(_asked["redirect_uri"] + $"?state={_asked["state"]}&iss={Uri.EscapeDataString(CallbackIssuer ?? Address)}&"
                     + (SignInError is null ? $"code=the-code&client_id={ClientId}" : "error=" + SignInError));
                 context.Response.Close();
                 return;
