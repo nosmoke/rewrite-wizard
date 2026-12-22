@@ -44,6 +44,10 @@ In a preview, press Ctrl+Enter to replace your text, or Escape to leave it as it
 
 The app checks for new versions once a day, shows the release notes, and asks before it installs. You can also right-click the wand icon and choose **Check for new versions**.
 
+## What comes next
+
+See the [roadmap](ROADMAP.md).
+
 ## Privacy
 
 - Text is sent to Claude only when you run an action. The app has no tracking and keeps no copy of your text.

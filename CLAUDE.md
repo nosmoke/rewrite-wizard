@@ -16,3 +16,13 @@ Read `tests/BUGS.md` before changing an area it mentions. Never delete or weaken
 - Never put the user's text in logs, error files or command lines.
 - Write release notes and messages in the app in plain words.
 - Releases: raise `<Version>` in `Directory.Build.props`, add notes to `CHANGELOG.md`, then run the Release workflow. It makes a draft. Only the owner decides when a draft is published.
+
+## Roadmap
+
+`ROADMAP.md` holds every idea, from the owner or from Claude.
+
+- When an idea comes up, add it there in plain words, in the same turn if possible. Check first that it isn't already listed or decided against.
+- When a release ships an idea, remove it from the roadmap and describe it in `CHANGELOG.md`.
+- When the owner drops an idea, move it to "Decided against" with the reason.
+- The owner decides what goes into the next version.
+- The repository is public, so leave out personal details.
