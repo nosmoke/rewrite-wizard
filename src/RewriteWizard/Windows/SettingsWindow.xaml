@@ -138,7 +138,7 @@
           <TextBlock Text="Connection" Style="{StaticResource PageTitle}"/>
           <TextBlock Text="Claude" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource KeyCard}"><StackPanel>
-            <RadioButton x:Name="UseKey" GroupName="Connection" Content="Claude API key" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseKey" GroupName="Connection" HorizontalAlignment="Left" Content="Claude API key" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="The fastest option. Billed per use to your Claude Console account, separately from your plan."/>
             <StackPanel x:Name="KeyPanel" Margin="28,10,0,0">
               <DockPanel>
@@ -149,7 +149,7 @@
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource CodeCard}"><StackPanel>
-            <RadioButton x:Name="UseCode" GroupName="Connection" Content="My Claude plan, through Claude Code" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseCode" GroupName="Connection" HorizontalAlignment="Left" Content="My Claude plan, through Claude Code" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0"
                        Text="Uses your plan's limits, with no separate bill. A little slower, because Claude Code starts for each request. You install Claude Code and sign in there yourself. For personal use only."/>
             <DockPanel x:Name="CodePanel" Margin="28,10,0,0">
@@ -159,7 +159,7 @@
           </StackPanel></Border>
           <TextBlock Text="ChatGPT" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource PlanCard}"><StackPanel>
-            <RadioButton x:Name="UsePlan" GroupName="Connection" Content="My ChatGPT plan" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UsePlan" GroupName="Connection" HorizontalAlignment="Left" Content="My ChatGPT plan" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0"
                        Text="Uses the usage included in your ChatGPT plan or credits balance, with no API key. You sign in once in your browser. OpenAI decides which plans can do this."/>
             <StackPanel x:Name="PlanPanel" Margin="28,10,0,0">
@@ -183,7 +183,7 @@
             </StackPanel>
           </StackPanel></Border>
           <Border Style="{StaticResource OpenAiCard}"><StackPanel>
-            <RadioButton x:Name="UseOpenAi" GroupName="Connection" Content="OpenAI API key" FontWeight="SemiBold"/>
+            <RadioButton x:Name="UseOpenAi" GroupName="Connection" HorizontalAlignment="Left" Content="OpenAI API key" FontWeight="SemiBold"/>
             <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Billed per use to your OpenAI API account, separately from a ChatGPT plan."/>
             <StackPanel x:Name="OpenAiPanel" Margin="28,10,0,0">
               <DockPanel>

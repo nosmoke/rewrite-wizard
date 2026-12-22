@@ -308,6 +308,10 @@ try
         Expect(store.Load().AppLanguage == LanguageChoice.Hebrew, "the choice was not saved");
         using (Process.Start(app)) await Until(() => Title() == "הגדרות Rewrite Wizard", 10000);
         await Task.Delay(700);
+        settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        var area = settings.Current.BoundingRectangle;
+        foreach (var choice in new[] { "UseKey", "UseCode", "UsePlan", "UseOpenAi" })
+            Expect(Find(settings, choice).Current.BoundingRectangle.Left > area.Left + area.Width / 3, choice + " is on the left");
         foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
         {
             Shot("hebrew-" + page);
