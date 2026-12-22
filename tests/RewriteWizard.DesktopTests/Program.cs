@@ -25,6 +25,7 @@ const int ctrl = Win32.VK_CONTROL, shift = Win32.VK_SHIFT, space = 0x20, enter =
 
 // The "other app": a plain text box in its own thread.
 TextBox box = null!;
+var keysSeen = new System.Collections.Concurrent.ConcurrentBag<Keys>();
 Form form = null!;
 using var ready = new ManualResetEventSlim();
 var ui = new Thread(() =>
@@ -32,6 +33,7 @@ var ui = new Thread(() =>
     box = new TextBox { Multiline = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 14), HideSelection = false };
     form = new Form { Text = "Another app", Width = 760, Height = 420, StartPosition = FormStartPosition.Manual, Location = new(40, 40) };
     form.Controls.Add(box);
+    box.KeyDown += (_, e) => keysSeen.Add(e.KeyData);
     form.Shown += (_, _) => ready.Set();
     Application.Run(form);
 }) { IsBackground = true };
@@ -108,6 +110,18 @@ try
         Shot("preview");
         await Press(ctrl, enter);
         await Until(() => Text() == "[ok] Please fix this", 5000);
+    });
+
+    await Check("The other app never sees the shortcut", async () =>
+    {
+        Select("shortcut", 0, 0);
+        keysSeen.Clear();
+        await Press(ctrl, shift, space);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Press(escape);
+        await Until(() => Win32.GetForegroundWindow() == Handle(), 3000);
+        Expect(keysSeen.Any(), "the test did not see any keys, not even Ctrl");
+        Expect(!keysSeen.Any(k => (k & Keys.KeyCode) == Keys.Space), "the other app received the shortcut");
     });
 
     await Check("Claude Code gets no tools and no text on its command line", () =>

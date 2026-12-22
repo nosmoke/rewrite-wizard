@@ -22,7 +22,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(grep -oPm1 '(?<=<Version>)[^<]+' Directory.Build.props)
-          if gh release view "v$version" >/dev/null 2>&1; then
+          draft=$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$draft" = false ]; then
             echo "::error::Version $version is already released. Raise the version in Directory.Build.props."
             exit 1
           fi
@@ -30,7 +31,7 @@ jobs:
   build:
     needs: check
     uses: ./.github/workflows/build.yml
-  publish:
+  draft:
     needs: [check, build]
     runs-on: windows-latest
     permissions:
@@ -43,10 +44,15 @@ jobs:
         with:
           name: release
           path: Releases
-      - name: Publish to GitHub
+      # The draft holds the exact files that people get. GitHub adds the version tag when it is published.
+      - name: Make a draft release
         env:
           VERSION: ${{ needs.check.outputs.version }}
-          TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # An earlier draft of the same version is replaced. The first job already stopped if it was published.
+          if ((gh release view "v$env:VERSION" --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft 2>$null) -eq 'true') {
+            gh release delete "v$env:VERSION" --repo $env:GITHUB_REPOSITORY --yes
+          }
           dotnet tool install -g vpk --version 1.2.161
-          vpk upload github --outputDir Releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:TOKEN --publish --tag "v$env:VERSION" --releaseName "Rewrite Wizard $env:VERSION" --targetCommitish $env:GITHUB_SHA
+          vpk upload github --outputDir Releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:GH_TOKEN --tag "v$env:VERSION" --releaseName "Rewrite Wizard $env:VERSION" --targetCommitish $env:GITHUB_SHA

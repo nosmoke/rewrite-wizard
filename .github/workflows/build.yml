@@ -46,6 +46,10 @@ jobs:
         run: |
           dotnet tool install -g vpk --version $env:VELOPACK_VERSION
           vpk pack --packId RewriteWizard --packVersion ${{ steps.info.outputs.version }} --packDir publish --mainExe RewriteWizard.exe --packTitle "Rewrite Wizard" --packAuthors nosmoke --icon src/RewriteWizard/icon.ico --releaseNotes notes.md --shortcuts StartMenuRoot --noPortable
+      - name: Install, update and uninstall tests
+        run: |
+          vpk pack --packId RewriteWizard --packVersion 99.0.0 --packDir publish --mainExe RewriteWizard.exe --outputDir NextReleases --noPortable --noInst
+          ./tests/install-test.ps1 -Releases Releases -NextReleases NextReleases -Version ${{ steps.info.outputs.version }}
       - uses: actions/upload-artifact@v7
         with:
           name: release

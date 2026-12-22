@@ -1,0 +1,18 @@
+# Working on Rewrite Wizard
+
+A native Windows app (C#, WPF, .NET 10). `src/RewriteWizard.Core` holds logic that runs anywhere. `src/RewriteWizard` holds everything that touches Windows.
+
+## Fixing a bug
+
+1. Write a test that fails because of the bug, before changing the code. Use `tests/RewriteWizard.Tests` for logic, and `tests/RewriteWizard.DesktopTests` for anything about shortcuts, the clipboard, windows or focus.
+2. Fix the bug.
+3. Add a row to `tests/BUGS.md`: the version that fixes it, what went wrong, and the name of the test.
+4. Add a line under `### Fixed` in `CHANGELOG.md`.
+
+Read `tests/BUGS.md` before changing an area it mentions. Never delete or weaken a test listed there to get a build to pass. The unit tests fail when a fix has no row, or when a row names a test that doesn't exist.
+
+## Rules
+
+- Never put the user's text in logs, error files or command lines.
+- Write release notes and messages in the app in plain words.
+- Releases: raise `<Version>` in `Directory.Build.props`, add notes to `CHANGELOG.md`, then run the Release workflow. It makes a draft. Only the owner decides when a draft is published.

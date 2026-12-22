@@ -1,0 +1,11 @@
+# Bugs we keep testing for
+
+Each bug gets a test that would have caught it, so that it can't come back unnoticed. These tests run on every change and before every release.
+
+`Before 0.1.0` lists problems found in Writing Tools, the app that inspired this one.
+
+| Fixed in | What went wrong | Test |
+|---|---|---|
+| Before 0.1.0 | An image on the clipboard was lost after using the app. | A direct shortcut replaces the selection and keeps an image on the clipboard |
+| Before 0.1.0 | The shortcut also reached the app underneath, so Word cleared its formatting. | The other app never sees the shortcut |
+| Before 0.1.0 | The app reported an old version number after a release. | The installed app has the right version |
