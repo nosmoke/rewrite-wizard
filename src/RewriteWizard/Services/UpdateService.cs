@@ -9,7 +9,8 @@ internal sealed class UpdateService
 {
     public const string Repository = "https://github.com/nosmoke/rewrite-wizard";
 
-    private readonly UpdateManager _manager = new(new GithubSource(Repository, null, prerelease: false));
+    // Not GithubSource, which uses api.github.com. That allows 60 requests per hour for everyone who shares an internet address.
+    private readonly UpdateManager _manager = new(new SimpleWebSource(Repository + "/releases/latest/download/"));
 
     public static string CurrentVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "?";
 
