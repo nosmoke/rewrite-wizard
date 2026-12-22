@@ -27,6 +27,7 @@ public partial class MenuWindow : Window
             List.Visibility = Visibility.Collapsed;
             Empty.Visibility = Visibility.Visible;
         }
+        SourceInitialized += (_, _) => WindowTools.RoundCorners(new System.Windows.Interop.WindowInteropHelper(this).Handle);
         ContentRendered += (_, _) =>
         {
             WindowTools.PlaceAtPointer(this);
