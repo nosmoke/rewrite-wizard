@@ -32,7 +32,10 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 ### Claude and other AI services
 
-- **Support ChatGPT as well.** Choose between Claude and ChatGPT, starting with an OpenAI API key. Check whether a ChatGPT subscription can be used too.
+- **Support ChatGPT as well,** including with a ChatGPT plan and no API key:
+  - **Sign in with ChatGPT:** OpenAI's own sign-in for open-source apps that run on your PC. You sign in once in the browser and requests count toward your plan. Nothing else to install, and no program to start for each request.
+  - **Go:** OpenAI's newest page says that Go, Plus, Pro and Business plans can do this, but other pages list only Plus and Pro. Check it on a real Go account first. If it fails, try OpenAI's Codex command line tool, the way the app uses Claude Code.
+  - **API key:** for everyone else, billed per use.
 - **Faster answers through Claude Code.** Look for a supported way to avoid starting it for each request.
 - **Cost overview.** Show roughly what API key use has cost this month.
 - **Choose the model per action** from the full list, not only quick or strong.
