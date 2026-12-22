@@ -2,6 +2,14 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.3.1
+
+A new icon.
+
+### New
+
+- Rewrite Wizard has a new icon: a wizard's hat on a fountain pen. Next to the clock, where icons are tiny, you see a simpler drawing of it.
+
 ## 0.3.0
 
 ChatGPT joins Claude. Choose either one under Settings > Connection.
