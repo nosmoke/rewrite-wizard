@@ -51,6 +51,9 @@ public sealed partial class FormattedText
         "mark", "sub", "sup", "img",
     ];
 
+    // HTML may leave out the end of these.
+    private static readonly HashSet<string> MayStayOpen = ["p", "li", "dt", "dd", "td", "th", "tr", "thead", "tbody", "tfoot"];
+
     private readonly byte[] _before;
     private readonly byte[] _after;
     private readonly string _source;
@@ -106,16 +109,20 @@ public sealed partial class FormattedText
             if (!m.Groups["tag"].Success) continue;
             var tag = m.Groups["tag"].Value.ToLowerInvariant();
             if (Ignored.Contains(tag)) continue;
-            afterBlock = Blocks.Contains(tag);
             if (m.Value.StartsWith("</"))
             {
-                if (Singles.Contains(tag)) continue;
+                // A <p> that ended where a list or table started can still be closed afterwards.
+                if (Singles.Contains(tag) || (tag == "p" && open.All(o => o.Html != "p"))) continue;
+                while (open.Count > 0 && open.Peek().Html != tag && MayStayOpen.Contains(open.Peek().Html)) CloseImplied();
                 if (open.Count == 0 || open.Peek().Html != tag) return false;
+                afterBlock = Blocks.Contains(tag);
                 markup.Append($"</{open.Pop().Name}>");
                 if (tag == "pre") exact--;
                 if (Blocks.Contains(tag)) markup.Append('\n');
                 continue;
             }
+            while (open.Count > 0 && Ends(open.Peek().Html, tag)) CloseImplied();
+            afterBlock = Blocks.Contains(tag);
             visible |= IsVisible(tag, m.Value);
             var single = Singles.Contains(tag) || m.Value.EndsWith("/>");
             var name = Name(m.Value, tag, single);
@@ -125,8 +132,16 @@ public sealed partial class FormattedText
             if (tag == "pre") exact++;
         }
         AddText(html[last..]);
+        while (open.Count > 0 && MayStayOpen.Contains(open.Peek().Html)) CloseImplied();
         Markup = Regex.Replace(markup.ToString(), "\n{2,}", "\n").Trim('\n');
         return visible && open.Count == 0 && Markup.Length <= PromptBuilder.MaxCharacters;
+
+        // Writes the end that the HTML left out, so that Claude always sees pairs.
+        void CloseImplied()
+        {
+            while (exact == 0 && markup.Length > 0 && markup[^1] == ' ') markup.Length--;
+            markup.Append($"</{open.Pop().Name}>\n");
+        }
 
         void AddText(string text)
         {
@@ -153,6 +168,18 @@ public sealed partial class FormattedText
 
     /// <summary>The original, written out the way <see cref="Apply"/> does, so that the two can be compared.</summary>
     public string Original => Apply(Markup).Text;
+
+    /// <summary>Whether an element whose end was left out ends where the next one starts.</summary>
+    private static bool Ends(string open, string next) => open switch
+    {
+        "p" => Blocks.Contains(next) && next != "br",
+        "li" => next == "li",
+        "dt" or "dd" => next is "dt" or "dd",
+        "td" or "th" => next is "td" or "th" or "tr" or "thead" or "tbody" or "tfoot",
+        "tr" => next is "tr" or "thead" or "tbody" or "tfoot",
+        "thead" or "tbody" or "tfoot" => next is "tbody" or "tfoot",
+        _ => false,
+    };
 
     private static bool IsVisible(string tag, string html)
     {

@@ -390,6 +390,7 @@ try
             web.Document.ExecCommand("SelectAll", false, "");
         });
         await Task.Delay(500);
+        Console.WriteLine("      the page holds: " + form.Invoke(() => web.Document!.Body!.InnerHtml));
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
         await Task.Delay(3500);

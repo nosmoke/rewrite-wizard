@@ -12,6 +12,10 @@ Replies, repeats, and a preview that shows your formatting.
 - Press Ctrl+Shift+4 to repeat the last action on other text. You can change the shortcut under Settings > Actions. If you already use this one for something else, the new shortcut starts out empty.
 - The preview shows bold text, links and lists. They now stay when you edit the result there, or ask for another change after an edit.
 
+### Fixed
+
+- Text with a list or a table lost all its formatting when it came from an app that writes HTML the short way, without the end of each item.
+
 ## 0.5.0
 
 The app speaks Hebrew, and update checks work.
