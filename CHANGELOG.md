@@ -12,6 +12,10 @@ A better preview, and results that sound more like you.
 - Ask for another change in the preview, such as "shorter" or "warmer". "Back" returns to the previous result.
 - Settings has a new page, "My style". Add a few texts you wrote, and words to use or avoid, and rewrites will sound more like you. You choose which actions use it.
 
+### Fixed
+
+- After an update, the taskbar and the Start menu could keep showing the old icon.
+
 ## 0.3.1
 
 A new icon.

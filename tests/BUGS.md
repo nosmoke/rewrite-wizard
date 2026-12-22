@@ -9,3 +9,4 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | Before 0.1.0 | An image on the clipboard was lost after using the app. | A direct shortcut replaces the selection and keeps an image on the clipboard |
 | Before 0.1.0 | The shortcut also reached the app underneath, so Word cleared its formatting. | The other app never sees the shortcut |
 | Before 0.1.0 | The app reported an old version number after a release. | The installed app has the right version |
+| 0.4.0 | After an update, the taskbar kept showing the old icon. | The taskbar shows the new icon after an update |

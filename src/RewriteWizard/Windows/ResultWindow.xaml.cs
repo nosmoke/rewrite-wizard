@@ -59,11 +59,9 @@ public partial class ResultWindow : Window
             }
             catch (InvalidOperationException e) { ShowNote(e.Message); }
         };
-        ShowChanges.Click += (_, _) =>
-        {
-            ShowChangesChosen?.Invoke(ShowChanges.IsChecked == true);
-            ShowView();
-        };
+        // Not Click, which screen readers and voice control don't raise.
+        ShowChanges.Checked += (_, _) => ChooseView();
+        ShowChanges.Unchecked += (_, _) => ChooseView();
         Send.Click += (_, _) => AskForChange();
         Back.Click += (_, _) => GoBack();
         More.TextChanged += (_, _) =>
@@ -96,6 +94,12 @@ public partial class ResultWindow : Window
     {
         Show();
         ShowNote(note);
+    }
+
+    private void ChooseView()
+    {
+        ShowChangesChosen?.Invoke(ShowChanges.IsChecked == true);
+        ShowView();
     }
 
     private bool IsBusy => Busy.Visibility == Visibility.Visible;
