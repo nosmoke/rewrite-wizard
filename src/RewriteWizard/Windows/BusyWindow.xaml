@@ -1,0 +1,9 @@
+<Window x:Class="RewriteWizard.Windows.BusyWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Rewrite Wizard" SizeToContent="WidthAndHeight"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" Topmost="True" Focusable="False" Opacity="0">
+  <StackPanel Orientation="Horizontal" Margin="12,8">
+    <ProgressBar IsIndeterminate="True" Width="48" VerticalAlignment="Center"/>
+    <TextBlock x:Name="Label" Margin="12,0" VerticalAlignment="Center"/>
+    <Button x:Name="Cancel" Content="Cancel" Focusable="False"/>
+  </StackPanel>
+</Window>

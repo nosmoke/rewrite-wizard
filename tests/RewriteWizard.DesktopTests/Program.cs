@@ -1,0 +1,297 @@
+// Drives the real app on a real Windows desktop: presses its shortcuts, and checks what lands in another window.
+// Meant for a build machine. It replaces the Rewrite Wizard settings of the account it runs under.
+// Usage: RewriteWizard.DesktopTests <RewriteWizard.exe> <folder for screenshots>
+
+using System.Diagnostics;
+using System.IO;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+using RewriteWizard.Core;
+using RewriteWizard.Native;
+using RewriteWizard.Services;
+
+if (Environment.GetEnvironmentVariable("CI") is null)
+{
+    Console.Error.WriteLine("Run this on a build machine only (set CI=1 to run it anyway).");
+    return 2;
+}
+
+var app = Path.GetFullPath(args[0]);
+var shots = Directory.CreateDirectory(args[1]).FullName;
+var failures = 0;
+
+const int ctrl = Win32.VK_CONTROL, shift = Win32.VK_SHIFT, space = 0x20, enter = 0x0D, escape = 0x1B;
+
+// The "other app": a plain text box in its own thread.
+TextBox box = null!;
+Form form = null!;
+using var ready = new ManualResetEventSlim();
+var ui = new Thread(() =>
+{
+    box = new TextBox { Multiline = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 14), HideSelection = false };
+    form = new Form { Text = "Another app", Width = 760, Height = 420, StartPosition = FormStartPosition.Manual, Location = new(40, 40) };
+    form.Controls.Add(box);
+    form.Shown += (_, _) => ready.Set();
+    Application.Run(form);
+}) { IsBackground = true };
+ui.SetApartmentState(ApartmentState.STA);
+ui.Start();
+ready.Wait();
+
+// A stand-in for Claude Code, so that no account is needed. It marks the text and records its arguments.
+var fake = Directory.CreateTempSubdirectory("fake-claude").FullName;
+File.WriteAllText(Path.Combine(fake, "claude.cmd"), "@powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0fake.ps1\" %*\r\n");
+File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
+    [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+    $reader = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), (New-Object System.Text.UTF8Encoding $false))
+    $text = $reader.ReadToEnd()
+    ($args -join '|') | Set-Content "$PSScriptRoot\args.txt"
+    $body = [regex]::Match($text, '(?s)<selected_text>\n(.*)\n</selected_text>').Groups[1].Value
+    Start-Sleep -Milliseconds 600
+    @{ is_error = $false; result = "[ok] $body" } | ConvertTo-Json -Compress
+    """);
+
+var store = new SettingsStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rewrite Wizard"));
+if (File.Exists(store.FilePath)) File.Delete(store.FilePath);
+Process? running = null;
+
+try
+{
+    await Check("The first start opens the settings", async () =>
+    {
+        Start();
+        await Until(() => Title() == "Rewrite Wizard settings", 20000);
+        await Task.Delay(800);
+        Shot("settings-first-start");
+        Stop();
+    });
+
+    store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual });
+    Start("--background");
+    await Task.Delay(4000);
+
+    await Check("A direct shortcut replaces the selection and keeps an image on the clipboard", async () =>
+    {
+        Sta(() =>
+        {
+            using var bitmap = new Bitmap(31, 17);
+            var data = new DataObject();
+            data.SetData(DataFormats.Bitmap, bitmap);
+            data.SetData("RewriteWizard.Test", "kept");
+            Clipboard.SetDataObject(data, copy: true);
+        });
+        Select("before שלום wrld after", 7, 9);
+        await Press(ctrl, shift, '1');
+        await Task.Delay(500);
+        Shot("busy");
+        await Until(() => Text() == "before [ok] שלום wrld after", 15000);
+        await Task.Delay(1200);
+        Sta(() =>
+        {
+            Expect(Clipboard.GetImage()?.Width == 31, "the image is gone from the clipboard");
+            Expect(Clipboard.TryGetData("RewriteWizard.Test", out string? kept) && kept == "kept", "custom clipboard data is gone");
+        });
+    });
+
+    await Check("The menu opens, a number picks an action, and the preview replaces the text", async () =>
+    {
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, space);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Task.Delay(600);
+        Shot("menu");
+        await Press('2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        Expect(Text() == "Please fix this", "the text changed before it was accepted");
+        Shot("preview");
+        await Press(ctrl, enter);
+        await Until(() => Text() == "[ok] Please fix this", 5000);
+    });
+
+    await Check("Claude Code gets no tools and no text on its command line", () =>
+    {
+        var passed = File.ReadAllText(Path.Combine(fake, "args.txt"));
+        Expect(passed.Contains("--tools||--safe-mode"), "unexpected arguments: " + passed);
+        Expect(!passed.Contains("Please"), "the text is on the command line");
+        return Task.CompletedTask;
+    });
+
+    await Check("Hebrew shows from right to left in the preview", async () =>
+    {
+        Select("שלום לכולם, הדוח יגיע מחר בבוקר", 0, 31);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        Shot("preview-hebrew");
+        await Press(escape);
+        await Until(() => Win32.GetForegroundWindow() == Handle(), 3000);
+        Expect(Text() == "שלום לכולם, הדוח יגיע מחר בבוקר", "Escape changed the text");
+    });
+
+    await Check("Nothing is pasted into a different window", async () =>
+    {
+        Form other = null!;
+        TextBox otherBox = null!;
+        Select("switch away", 0, 11);
+        await Press(ctrl, shift, '1');
+        await Task.Delay(700);
+        form.Invoke(() =>
+        {
+            otherBox = new TextBox { Dock = DockStyle.Fill, Multiline = true };
+            other = new Form { Text = "Different app", Location = new(500, 300), StartPosition = FormStartPosition.Manual };
+            other.Controls.Add(otherBox);
+            other.Show();
+            other.Activate();
+        });
+        await Until(() => Title() == "Proofread", 15000);
+        Shot("moved-away");
+        Expect(Text() == "switch away", "the first window changed");
+        Expect((string)form.Invoke(() => otherBox.Text) == "", "the text went to the wrong window");
+        await Press(escape);
+        form.Invoke(other.Close);
+    });
+
+    await Check("Without a selection, nothing changes", async () =>
+    {
+        Select("untouched", 0, 0);
+        await Press(ctrl, shift, '1');
+        await Task.Delay(3000);
+        Expect(Text() == "untouched", "the text changed");
+    });
+
+    await Check("Settings open when the app is started again", async () =>
+    {
+        using var second = Process.Start(app);
+        await Until(() => Title() == "Rewrite Wizard settings", 10000);
+        await Task.Delay(500);
+        Shot("settings");
+        // Ctrl+Tab moves to the actions.
+        await Press(ctrl, 0x09);
+        await Task.Delay(500);
+        Shot("settings-actions");
+        await Press(ctrl, 0x09);
+        await Task.Delay(500);
+        Shot("settings-general");
+    });
+
+    await Check("The key vault stores and deletes", () =>
+    {
+        const string target = "RewriteWizard:Test";
+        KeyVault.Write("sk-test-ש", target);
+        Expect(KeyVault.Read(target) == "sk-test-ש", "the key came back different");
+        KeyVault.Delete(target);
+        Expect(KeyVault.Read(target) is null, "the key is still there");
+        return Task.CompletedTask;
+    });
+}
+finally
+{
+    Stop();
+    Directory.Delete(fake, true);
+}
+Console.WriteLine(failures == 0 ? "All desktop checks passed." : $"{failures} desktop checks failed.");
+return failures == 0 ? 0 : 1;
+
+async Task Check(string name, Func<Task> run)
+{
+    try
+    {
+        await run();
+        Console.WriteLine("PASS  " + name);
+    }
+    catch (Exception e)
+    {
+        failures++;
+        Shot("failed-" + failures);
+        Console.WriteLine($"FAIL  {name}: {e.Message} (in front: \"{Title()}\", text: \"{Text()}\")");
+    }
+}
+
+void Start(string arguments = "")
+{
+    var info = new ProcessStartInfo(app, arguments) { UseShellExecute = false };
+    info.Environment["PATH"] = fake + ";" + Environment.GetEnvironmentVariable("PATH");
+    running = Process.Start(info);
+}
+
+void Stop()
+{
+    if (running is { HasExited: false }) running.Kill(true);
+    running?.WaitForExit();
+    running = null;
+}
+
+nint Handle() => (nint)form.Invoke(() => form.Handle);
+string Text() => (string)form.Invoke(() => box.Text);
+
+void Select(string text, int start, int length)
+{
+    form.Invoke(() =>
+    {
+        box.Text = text;
+        box.Select(start, length);
+        form.Activate();
+        WindowTools.BringToFront(form.Handle);
+        box.Focus();
+        // Near the text, where the menu should appear.
+        Cursor.Position = form.PointToScreen(new Point(120, 60));
+    });
+    Thread.Sleep(400);
+}
+
+async Task Press(params int[] keys)
+{
+    foreach (var key in keys) { Win32.SendKeys((key, false)); await Task.Delay(30); }
+    foreach (var key in keys.Reverse()) { Win32.SendKeys((key, true)); await Task.Delay(30); }
+}
+
+string Title()
+{
+    var title = new System.Text.StringBuilder(200);
+    _ = Native.GetWindowText(Win32.GetForegroundWindow(), title, 200);
+    return title.ToString();
+}
+
+async Task Until(Func<bool> condition, int limit)
+{
+    for (var waited = 0; !condition(); waited += 100)
+    {
+        if (waited >= limit) throw new TimeoutException("nothing happened in time");
+        await Task.Delay(100);
+    }
+}
+
+void Expect(bool condition, string problem)
+{
+    if (!condition) throw new InvalidOperationException(problem);
+}
+
+void Sta(Action action)
+{
+    Exception? error = null;
+    var thread = new Thread(() => { try { action(); } catch (Exception e) { error = e; } });
+    thread.SetApartmentState(ApartmentState.STA);
+    thread.Start();
+    thread.Join();
+    if (error is not null) throw new InvalidOperationException(error.Message, error);
+}
+
+void Shot(string name)
+{
+    try
+    {
+        var area = Screen.PrimaryScreen!.Bounds;
+        using var bitmap = new Bitmap(area.Width, area.Height);
+        using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(area.Location, Point.Empty, area.Size);
+        bitmap.Save(Path.Combine(shots, name + ".png"), ImageFormat.Png);
+    }
+    catch (Exception e) { Console.WriteLine($"      no screenshot of {name}: {e.Message}"); }
+}
+
+internal static class Native
+{
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    public static extern int GetWindowText(nint window, System.Text.StringBuilder text, int size);
+}

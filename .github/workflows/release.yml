@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stop if this version is already out
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oPm1 '(?<=<Version>)[^<]+' Directory.Build.props)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::error::Version $version is already released. Raise the version in Directory.Build.props."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+  publish:
+    needs: [check, build]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: Releases
+      - name: Publish to GitHub
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+          TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          vpk upload github --outputDir Releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --token $env:TOKEN --publish --tag "v$env:VERSION" --releaseName "Rewrite Wizard $env:VERSION" --targetCommitish $env:GITHUB_SHA

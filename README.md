@@ -1,0 +1,75 @@
+# Rewrite Wizard
+
+Fix, rewrite and translate text in any Windows app, with your own Claude account.
+
+Select some text, press **Ctrl+Shift+Space**, and pick what you want done.
+
+## Install
+
+1. Download `RewriteWizard-win-Setup.exe` from the [latest release](https://github.com/nosmoke/rewrite-wizard/releases/latest).
+2. Run it. No administrator rights are needed. The app isn't signed yet, so Windows may show a warning: choose **More info**, then **Run anyway**.
+3. Connect Claude in the window that opens.
+
+It runs on 64-bit Windows 10 and 11.
+
+## Connect Claude
+
+| | Claude API key | Claude Code |
+|---|---|---|
+| Cost | Pay per use, billed to your Claude Console account | Counts toward your Claude plan's limits |
+| Speed | Faster | Slower, because Claude Code starts for each request |
+| Setup | [Create a key](https://platform.claude.com/settings/keys) and paste it in | [Install Claude Code](https://code.claude.com/docs/en/quickstart), then run `claude` once and sign in |
+
+The Claude Code option is for your own personal use. Rewrite Wizard runs your copy of Claude Code and never sees your sign-in.
+
+## Use it
+
+| Shortcut | What it does |
+|---|---|
+| Ctrl+Shift+Space | Opens the menu. Press a number, use the arrow keys, or type a request. |
+| Ctrl+Shift+1 | Proofread |
+| Ctrl+Shift+2 | Rewrite |
+| Ctrl+Shift+3 | Friendly |
+
+Every shortcut can be changed in **Settings > Actions and shortcuts**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wand icon next to the clock.
+
+In a preview, press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
+
+### Good to know
+
+- Bold, links and other formatting inside the selection are lost when text is replaced.
+- Apps that run as administrator can't be read.
+
+## Updates
+
+The app checks for new versions once a day, shows the release notes, and asks before it installs. You can also right-click the wand icon and choose **Check for new versions**.
+
+## Privacy
+
+- Text is sent to Claude only when you run an action. The app has no tracking and keeps no copy of your text.
+- Your API key is kept in Windows Credential Manager.
+- Your settings are in `%APPDATA%\Rewrite Wizard`.
+- Anthropic's own terms cover what it receives. Some models, Claude Opus 5.6 among them, keep requests for up to 30 days.
+
+## For developers
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```
+dotnet build src/RewriteWizard
+dotnet test tests/RewriteWizard.Tests
+```
+
+`tests/RewriteWizard.DesktopTests` drives the real app and is meant for the build machine.
+
+To release a new version:
+
+1. Set `<Version>` in `Directory.Build.props`.
+2. Add a section for it to `CHANGELOG.md`. The release fails without one.
+3. Run the **Release** workflow on GitHub, on the `main` branch.
+
+## Credits and license
+
+Inspired by [Writing Tools](https://github.com/theJayTea/WritingTools) by Jesai Tarun and its contributors. Rewrite Wizard is a separate, native Windows app and is not affiliated with that project or with Anthropic.
+
+Licensed under the [GNU General Public License v3.0](LICENSE).
