@@ -13,3 +13,4 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | 0.4.0 | The same happened after running a newer setup file over an older version. | The taskbar shows the new icon after running a newer setup file |
 | 0.5.0 | Checking for new versions failed, because GitHub limits requests per internet address on the address that the app used. | The installed app checks for new versions without the limited GitHub address |
 | 0.5.0 | A refused check for new versions was blamed on the internet connection. | A_refused_update_check_does_not_blame_the_internet_connection |
+| 0.6.0 | Text with a list or table lost its formatting when the other app left out the end tags of its items. | Formatting_stays_when_the_html_leaves_out_end_tags |

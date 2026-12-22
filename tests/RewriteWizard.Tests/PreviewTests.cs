@@ -110,7 +110,8 @@ public class StyleTests
         var store = new SettingsStore(folder);
         File.WriteAllText(store.FilePath, """{"Actions":[{"Id":"proofread","Name":"A","Instruction":"b"},{"Id":"mine","Name":"C","Instruction":"d"}],"StyleSamples":null}""");
         var loaded = store.Load();
-        Assert.Equal([false, true], loaded.Actions.Select(a => a.MyStyle!.Value));
+        // The last one is Reply, which is new to this file.
+        Assert.Equal([false, true, true], loaded.Actions.Select(a => a.MyStyle!.Value));
         Assert.Equal("", loaded.StyleSamples);
         Directory.Delete(folder, true);
         Assert.True(store.Load().Actions.Single(a => a.Id == "rewrite").MyStyle);

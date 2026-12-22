@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Threading;
 using RewriteWizard.Core;
 using RewriteWizard.Native;
 using RewriteWizard.Services;
@@ -10,17 +11,16 @@ namespace RewriteWizard.Windows;
 
 public partial class ResultWindow : Window
 {
-    /// <summary>A result as the user left it. It can differ from the answer, since the box is editable.</summary>
-    private sealed record Version(Answer? Answer, string Text);
-
     private readonly Func<FollowUp?, IProgress<string>, CancellationToken, Task<Answer>> _ask;
     private readonly string? _original;
-    private readonly Stack<Version> _earlier = new();
+    private readonly Stack<Answer> _earlier = new();
     private CancellationTokenSource _cancel = new();
 
     private Answer? _answer;
     private FollowUp? _lastRequest;
     private string? _link;
+    private bool _filling;
+    private readonly DispatcherTimer _checkEdit = new() { Interval = TimeSpan.FromMilliseconds(400) };
 
     /// <summary>The user wants this pasted.</summary>
     public event Action<Answer>? Accepted;
@@ -81,11 +81,33 @@ public partial class ResultWindow : Window
             Finish(ready);
             if (note is not null) ShowNote(note);
         }
-        // Kept while the text is untouched. An edited text has no place for the formatting.
-        Text.TextChanged += (_, _) =>
+        _checkEdit.Tick += (_, _) =>
         {
-            if (_answer?.Html is not null && Edited) ShowNote(Tr("You edited the text, so it will be pasted without bold, links and lists."));
+            _checkEdit.Stop();
+            if (IsBusy || _answer?.Html is null) return;
+            ShowNote(Current.Html is null ? Tr("This change leaves no room for the formatting, so the text will be pasted without bold, links and lists.") : null);
         };
+        Closed += (_, _) => _checkEdit.Stop();
+        Rich.TextChanged += (_, _) =>
+        {
+            if (_filling) return;
+            Text.Text = RichText();
+            _checkEdit.Stop();
+            _checkEdit.Start();
+        };
+        // The box shows the formatting that the text has. It is not an editor for new formatting, which could not be pasted.
+        CommandManager.AddPreviewCanExecuteHandler(Rich, (_, e) =>
+        {
+            if (e.Command is not RoutedCommand { OwnerType: var owner, Name: var name } || owner != typeof(EditingCommands)) return;
+            if (!new[] { "Toggle", "Align", "Increase", "Decrease", "Apply" }.Any(name.StartsWith) || name == nameof(EditingCommands.ToggleInsert)) return;
+            e.CanExecute = false;
+            e.Handled = true;
+        });
+        DataObject.AddPastingHandler(Rich, (_, e) =>
+        {
+            if (e.DataObject.GetDataPresent(DataFormats.UnicodeText)) e.FormatToApply = DataFormats.UnicodeText;
+            else e.CancelCommand();
+        });
     }
 
     public void ShowAgain(string note)
@@ -106,24 +128,24 @@ public partial class ResultWindow : Window
     {
         var request = More.Text.Trim();
         if (IsBusy || request.Length == 0 || Text.Text.Trim().Length == 0) return;
-        // An untouched result goes back with its formatting. An edited one goes back the way the user left it.
-        var formatted = !Edited && _answer!.Html is not null;
-        _ = LoadAsync(new(request, formatted ? _answer!.Reply : Text.Text.ReplaceLineEndings("\n"), formatted));
+        // Goes back the way the user left it, with the formatting that it still has.
+        var current = Current;
+        _ = LoadAsync(new(request, current.Html is null ? current.Text.ReplaceLineEndings("\n") : current.Reply, current.Html is not null));
     }
 
     private void GoBack()
     {
-        if (IsBusy || !_earlier.TryPop(out var version)) return;
+        if (IsBusy || !_earlier.TryPop(out var answer)) return;
         // "Try again" would otherwise repeat a request that the user just undid.
         _lastRequest = null;
-        Restore(version);
+        Restore(answer);
         ShowNote(null);
     }
 
-    private void Restore(Version version)
+    private void Restore(Answer answer)
     {
-        _answer = version.Answer;
-        Fill(version.Text);
+        _answer = answer;
+        Fill(answer.Text.Trim());
         SetBusy(false);
     }
 
@@ -131,7 +153,7 @@ public partial class ResultWindow : Window
     {
         _cancel.Cancel();
         var cancel = _cancel = new CancellationTokenSource();
-        var before = Text.Text.Trim().Length > 0 && !IsBusy ? new Version(_answer, Text.Text) : null;
+        var before = Text.Text.Trim().Length > 0 && !IsBusy ? Current : null;
         SetBusy(true);
         ShowNote(null);
         _answer = null;
@@ -182,20 +204,85 @@ public partial class ResultWindow : Window
 
     private bool Edited => _answer is null || Text.Text.ReplaceLineEndings("\n") != _answer.Text.Trim().ReplaceLineEndings("\n");
 
-    private Answer Current => Edited || _answer!.Html is null ? new(Text.Text.ReplaceLineEndings("\r\n")) : _answer;
+    private Answer Current => _answer?.Html is null ? new(Text.Text.ReplaceLineEndings("\r\n")) : Edited ? _answer.Edit(Text.Text) : _answer;
 
     private void Finish(Answer answer)
     {
         _answer = answer;
         Fill(answer.Text.Trim());
         SetBusy(false);
-        ShowNote(answer.Html is not null && _original is not null ? Tr("Bold text, links and lists will be kept, even though they don't show here.") : null);
+        ShowNote(null);
     }
 
     private void Fill(string text)
     {
         Text.FlowDirection = TextTools.IsRightToLeft(text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         Text.Text = text;
+        if (IsBusy && _answer is null) return;
+        _filling = true;
+        Rich.Document = _answer?.Looks is { } looks ? Document(looks.Select(l => Dressed(l))) : new FlowDocument();
+        Rich.IsUndoEnabled = false; // Undo must not bring back an earlier result.
+        Rich.IsUndoEnabled = true;
+        _filling = false;
+    }
+
+    /// <summary>The text in the box with formatting. The box adds one line break at the end.</summary>
+    private string RichText()
+    {
+        var text = new TextRange(Rich.Document.ContentStart, Rich.Document.ContentEnd).Text;
+        return text.EndsWith("\r\n") ? text[..^2] : text;
+    }
+
+    /// <summary>One paragraph for each line, so that Enter behaves the same everywhere.</summary>
+    private FlowDocument Document(IEnumerable<Run> runs)
+    {
+        var document = new FlowDocument
+        {
+            FlowDirection = Text.FlowDirection, FontFamily = Text.FontFamily, FontSize = Text.FontSize, PagePadding = new(2, 0, 2, 0),
+            TextAlignment = TextAlignment.Left,
+        };
+        var paragraph = new Paragraph { Margin = new(0) };
+        document.Blocks.Add(paragraph);
+        foreach (var run in runs)
+        {
+            var lines = run.Text.Split('\n');
+            // The run keeps its look for the first line. The others get copies of it.
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (i > 0) document.Blocks.Add(paragraph = new Paragraph { Margin = new(0) });
+                if (lines[i].Length == 0) continue;
+                paragraph.Inlines.Add(SameLook(run, lines[i]));
+            }
+        }
+        return document;
+    }
+
+    private static Run SameLook(Run run, string text)
+    {
+        var copy = new Run(text) { FontWeight = run.FontWeight, FontStyle = run.FontStyle, TextDecorations = run.TextDecorations };
+        if (run.Tag is not (string foreground, string background)) return copy;
+        if (foreground.Length > 0) copy.SetResourceReference(TextElement.ForegroundProperty, foreground);
+        if (background.Length > 0) copy.SetResourceReference(TextElement.BackgroundProperty, background);
+        return copy;
+    }
+
+    /// <summary>A piece of text as it will look. Tag names its colors, which follow the theme.</summary>
+    private static Run Dressed(LookPart part, DiffKind kind = DiffKind.Same)
+    {
+        bool Has(TextLook look) => part.Look.HasFlag(look);
+        var decorations = new TextDecorationCollection();
+        if (Has(TextLook.Underline) || Has(TextLook.Link) || kind == DiffKind.Added) decorations.Add(TextDecorations.Underline);
+        if (Has(TextLook.Strike) || kind == DiffKind.Removed) decorations.Add(TextDecorations.Strikethrough);
+        return new Run(part.Text)
+        {
+            FontWeight = Has(TextLook.Bold) ? FontWeights.Bold : FontWeights.Normal, FontStyle = Has(TextLook.Italic) ? FontStyles.Italic : FontStyles.Normal,
+            TextDecorations = decorations,
+            Tag = kind switch
+            {
+                DiffKind.Added => ("WizardAddedText", "WizardAdded"), DiffKind.Removed => ("WizardRemovedText", ""),
+                _ => (Has(TextLook.Link) ? "WizardAccent" : "", ""),
+            },
+        };
     }
 
     private void SetBusy(bool busy)
@@ -216,26 +303,35 @@ public partial class ResultWindow : Window
         ShowChanges.Content = parts is null ? Tr("Too different to show changes") : Tr("Show changes");
         var show = parts is not null && ShowChanges.IsChecked == true;
         Changes.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        Text.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
-        if (!show) return;
-        var paragraph = new Paragraph { Margin = new(0) };
-        foreach (var part in parts!) paragraph.Inlines.Add(Marked(part));
-        Changes.Document = new FlowDocument(paragraph)
-        {
-            FlowDirection = Text.FlowDirection, FontFamily = Text.FontFamily, FontSize = Text.FontSize, PagePadding = new(2, 0, 2, 0),
-            TextAlignment = TextAlignment.Left,
-        };
+        var rich = !show && !IsBusy && _answer?.Looks is not null;
+        Rich.Visibility = rich ? Visibility.Visible : Visibility.Collapsed;
+        Text.Visibility = show || rich ? Visibility.Collapsed : Visibility.Visible;
+        if (show) Changes.Document = Document(Marked(parts!));
     }
 
-    private static Run Marked(DiffPart part)
+    /// <summary>The changes, each piece with the formatting it has in the result.</summary>
+    private IEnumerable<Run> Marked(IReadOnlyList<DiffPart> parts)
     {
-        var run = new Run(part.Text);
-        if (part.Kind == DiffKind.Same) return run;
-        var added = part.Kind == DiffKind.Added;
-        run.TextDecorations = added ? TextDecorations.Underline : TextDecorations.Strikethrough;
-        run.SetResourceReference(TextElement.ForegroundProperty, added ? "WizardAddedText" : "WizardRemovedText");
-        if (added) run.SetResourceReference(TextElement.BackgroundProperty, "WizardAdded");
-        return run;
+        var looks = Current.Looks;
+        var text = string.Concat(parts.Where(p => p.Kind != DiffKind.Removed).Select(p => p.Text));
+        // After an edit, the numbers of a list can differ from what the user sees.
+        var each = looks is not null && string.Concat(looks.Select(l => l.Text)) == text ? looks.SelectMany(l => Enumerable.Repeat(l.Look, l.Text.Length)).ToArray() : null;
+        var at = 0;
+        foreach (var part in parts)
+        {
+            if (each is null || part.Kind == DiffKind.Removed)
+            {
+                yield return Dressed(new(part.Text, TextLook.None), part.Kind);
+                continue;
+            }
+            for (int from = 0, to = 1; to <= part.Text.Length; to++)
+            {
+                if (to < part.Text.Length && each[at + to] == each[at + from]) continue;
+                yield return Dressed(new(part.Text[from..to], each[at + from]), part.Kind);
+                from = to;
+            }
+            at += part.Text.Length;
+        }
     }
 
     private void ShowNote(string? note)

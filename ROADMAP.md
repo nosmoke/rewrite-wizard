@@ -12,14 +12,11 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 ### Writing
 
-- **Formatting in the preview.** Show bold text, links and lists in the preview, and keep them when you edit the result there.
-- **Draft a reply.** Select a message and get a suggested answer.
 - **More languages.** Pick the target language from a list when you translate.
 - **Preview for one-key fixes.** See the last proofread result and undo it from the app.
 
 ### Shortcuts and menu
 
-- **Repeat the last action** with one shortcut.
 - **Different actions per app,** such as a professional tone in Outlook and AI prompt in a code editor.
 
 ### Claude and ChatGPT

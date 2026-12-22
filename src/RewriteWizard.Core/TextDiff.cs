@@ -15,18 +15,23 @@ public static partial class TextDiff
     /// <summary>Returns null when the texts have too little in common, as after a translation.</summary>
     public static IReadOnlyList<DiffPart>? Compare(string before, string after)
     {
+        if (Steps(before, after) is not { } steps) return null;
+        var parts = Tidy(steps);
+        int Letters(DiffKind kind) => parts.Where(p => p.Kind == kind).Sum(p => p.Text.Count(char.IsLetterOrDigit));
+        int same = 2 * Letters(DiffKind.Same), all = same + Letters(DiffKind.Added) + Letters(DiffKind.Removed);
+        return all > 0 && same < 0.3 * all ? null : parts;
+    }
+
+    /// <summary>Every step from one text to the other, word by word. Null when that would take too long.</summary>
+    internal static IReadOnlyList<(DiffKind Kind, string Word)>? Steps(string before, string after)
+    {
         var old = Words(before);
         var now = Words(after);
         int start = 0, end = 0;
         while (start < old.Length && start < now.Length && old[start] == now[start]) start++;
         while (end < old.Length - start && end < now.Length - start && old[^(end + 1)] == now[^(end + 1)]) end++;
-        if (Path(old[start..^end], now[start..^end]) is not { } middle) return null;
-
-        var steps = old[..start].Select(w => (DiffKind.Same, w)).Concat(middle).Concat(old[^end..].Select(w => (DiffKind.Same, w)));
-        var parts = Tidy(steps);
-        int Letters(DiffKind kind) => parts.Where(p => p.Kind == kind).Sum(p => p.Text.Count(char.IsLetterOrDigit));
-        int same = 2 * Letters(DiffKind.Same), all = same + Letters(DiffKind.Added) + Letters(DiffKind.Removed);
-        return all > 0 && same < 0.3 * all ? null : parts;
+        return Path(old[start..^end], now[start..^end]) is not { } middle ? null
+            : [.. old[..start].Select(w => (DiffKind.Same, w)), .. middle, .. old[^end..].Select(w => (DiffKind.Same, w))];
     }
 
     private static string[] Words(string text) => [.. Word().Matches(text.Trim().ReplaceLineEndings("\n")).Select(m => m.Value)];

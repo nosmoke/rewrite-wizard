@@ -34,6 +34,8 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private CancellationTokenSource? _job;
     private bool _capturing;
+    /// <summary>For repeating it. Only kept until the app closes, because a request can hold the user's own words.</summary>
+    private WritingAction? _lastAction;
 
     internal static nint MessageWindow { get; set; }
     internal AppSettings Settings { get; private set; } = new();
@@ -120,6 +122,8 @@ public partial class App : Application
     internal void ResumeHotkeys(bool announceRefused = false)
     {
         var items = new List<(string, string, Action)> { (Tr("Menu"), Settings.MenuShortcut, () => _ = OpenMenuAsync()) };
+        items.Add((Tr("Repeat the last action"), Settings.RepeatShortcut ?? "", () => _ = RepeatAsync()));
+        items.Add((Tr("Use on all the text"), Settings.AllTextShortcut ?? "", () => _ = RunOnAllTextAsync()));
         items.AddRange(Settings.Actions.Where(a => a.Enabled)
             .Select(a => (a.Name, a.Shortcut, (Action)(() => _ = RunFromShortcutAsync(a)))));
         var refused = _hotkeys.Register(items);
@@ -127,11 +131,11 @@ public partial class App : Application
             _tray.Notify(Tr("Some shortcuts are taken"), Tr("Another app uses: {0}. Choose others in Settings.", string.Join(", ", refused)));
     }
 
-    private async Task<Selection?> CaptureAsync()
+    private async Task<Selection?> CaptureAsync(bool all = false)
     {
         if (_capturing) return null;
         _capturing = true;
-        try { return await SelectionService.CaptureAsync(); }
+        try { return await SelectionService.CaptureAsync(all); }
         catch (InvalidOperationException e)
         {
             _tray.Notify(Tr("Could not read the selection"), e.Message);
@@ -140,14 +144,14 @@ public partial class App : Application
         finally { _capturing = false; }
     }
 
-    private async Task OpenMenuAsync()
+    private async Task OpenMenuAsync(bool all = false)
     {
         if (_menu is not null)
         {
             _menu.Close();
             return;
         }
-        if (await CaptureAsync() is not { } selection) return;
+        if (await CaptureAsync(all) is not { } selection) return;
         _menu = new MenuWindow([.. Settings.Actions.Where(a => a.Enabled)], selection.Text, Settings.AssistantName);
         _menu.Closed += (_, _) => _menu = null;
         _menu.Chosen += action =>
@@ -163,6 +167,23 @@ public partial class App : Application
     private async Task RunFromShortcutAsync(WritingAction action)
     {
         if (await CaptureAsync() is { } selection) await RunAsync(action, selection);
+    }
+
+    private async Task RunOnAllTextAsync()
+    {
+        if (Settings.Actions.FirstOrDefault(a => a.Id == Settings.AllTextAction) is not { } action) await OpenMenuAsync(all: true);
+        else if (await CaptureAsync(all: true) is { } selection) await RunAsync(action, selection);
+    }
+
+    private async Task RepeatAsync()
+    {
+        if (_lastAction is not { } last)
+        {
+            _tray.Notify(Tr("Nothing to repeat yet"), Tr("Use an action first. This shortcut then runs it again on any text you select."));
+            return;
+        }
+        if (await CaptureAsync() is { } selection)
+            await RunAsync(DefaultActions.Again(last, Settings.Actions, !string.IsNullOrWhiteSpace(selection.Text)), selection);
     }
 
     // ---- Actions ----
@@ -202,6 +223,7 @@ public partial class App : Application
             _tray.Notify(Tr("No text selected"), Tr("Select some text first. Apps that run as administrator can't be read."));
             return;
         }
+        _lastAction = action;
         _job?.Cancel();
         var job = _job = new CancellationTokenSource();
         if (action.Output != OutputMode.Replace)

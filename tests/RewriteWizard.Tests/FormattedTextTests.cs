@@ -48,6 +48,18 @@ public class FormattedTextTests
         Assert.Equal("To do:\r\n• one\r\n• two\r\n1. x\r\n2. y", answer.Text);
     }
 
+    [Theory]
+    [InlineData("<P>Some <B>bold</B> text</P>\r\n<UL>\r\n<LI>One\r\n<LI>Two</LI></UL>", "<p_1>Some <b_2>bold</b_2> text</p_1>\n<ul_3><li_4>One</li_4>\n<li_4>Two</li_4>\n</ul_3>")]
+    [InlineData("<p>Some <b>bold</b> text<ul><li>One<ul><li>Two</ul><li>Three</ul>", "<p_1>Some <b_2>bold</b_2> text</p_1>\n<ul_3><li_4>One<ul_3><li_4>Two</li_4>\n</ul_3>\n</li_4>\n<li_4>Three</li_4>\n</ul_3>")]
+    [InlineData("<p>Some <b>bold</b> text<ul><li>One</li></ul></p>", "<p_1>Some <b_2>bold</b_2> text</p_1>\n<ul_3><li_4>One</li_4>\n</ul_3>")]
+    [InlineData("<table><tr><td>One<td>Two<tr><td>Three</table>", "<table_1><tr_2><td_3>One</td_3>\n<td_3>Two</td_3>\n</tr_2>\n<tr_2><td_3>Three</td_3>\n</tr_2>\n</table_1>")]
+    public void Formatting_stays_when_the_html_leaves_out_end_tags(string html, string markup)
+    {
+        var text = FormattedText.Read(Clip(html), "One Two Three");
+        Assert.Equal(markup, text?.Markup);
+        Assert.NotNull(text!.Apply(text.Markup).Html);
+    }
+
     [Fact]
     public void Word_bullets_stay_and_are_not_sent_as_text()
     {

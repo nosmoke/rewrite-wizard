@@ -77,6 +77,12 @@ public partial class SettingsWindow : Window
 
         MenuKey.Shortcut = settings.MenuShortcut;
         MenuKey.Checked += ShowMessage;
+        RepeatKey.Shortcut = settings.RepeatShortcut ?? "";
+        RepeatKey.Checked += ShowMessage;
+        AllTextKey.Shortcut = settings.AllTextShortcut ?? "";
+        AllTextKey.Checked += ShowMessage;
+        FillAllText(settings.AllTextAction ?? "");
+        _actions.CollectionChanged += (_, _) => FillAllText(ChosenForAllText);
         ActionKey.Checked += problem =>
         {
             ShowMessage(problem);
@@ -429,7 +435,21 @@ public partial class SettingsWindow : Window
         Reset.Visibility = Selected is { } action && DefaultActions.Create().Any(a => a.Id == action.Id) ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void RefreshList() => List.Items.Refresh();
+    private void RefreshList()
+    {
+        List.Items.Refresh();
+        FillAllText(ChosenForAllText);
+    }
+
+    private string ChosenForAllText => (string)((ComboBoxItem)AllTextAction.SelectedItem).Tag;
+
+    /// <summary>Offers the actions under their current names. A deleted one makes room for the menu.</summary>
+    private void FillAllText(string chosen)
+    {
+        AllTextAction.Items.Clear();
+        AddChoices(AllTextAction, [("", Tr("The menu")), .. _actions.Select(a => (a.Id, a.Name))]);
+        AllTextAction.SelectedItem = AllTextAction.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == chosen) ?? AllTextAction.Items[0];
+    }
 
     private void Move(int step)
     {
@@ -465,6 +485,9 @@ public partial class SettingsWindow : Window
         _settings.Connection = ChosenConnection;
         KeepModels();
         _settings.MenuShortcut = MenuKey.Shortcut;
+        _settings.RepeatShortcut = RepeatKey.Shortcut;
+        _settings.AllTextShortcut = AllTextKey.Shortcut;
+        _settings.AllTextAction = ChosenForAllText;
         _settings.StyleSamples = Samples.Text.Trim();
         _settings.WordsToUse = WordsToUse.Text.Trim();
         _settings.WordsToAvoid = WordsToAvoid.Text.Trim();
@@ -507,7 +530,8 @@ public partial class SettingsWindow : Window
             ShowMessage(Tr("Every action needs a name and an instruction."));
             return false;
         }
-        var clashes = Shortcut.FindDuplicates([(Tr("Menu"), _settings.MenuShortcut), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
+        var clashes = Shortcut.FindDuplicates([(Tr("Menu"), _settings.MenuShortcut), (Tr("Repeat the last action"), _settings.RepeatShortcut ?? ""),
+            (Tr("Use on all the text"), _settings.AllTextShortcut ?? ""), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
         if (clashes.Count > 0)
         {
             ShowMessage(Tr("Used more than once: {0}", string.Join("; ", clashes)));

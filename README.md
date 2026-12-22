@@ -41,6 +41,8 @@ OpenAI decides which plans can be used in other apps, and its [help pages](https
 | Ctrl+Shift+1 | Proofread |
 | Ctrl+Shift+2 | Rewrite |
 | Ctrl+Shift+3 | Friendly |
+| Ctrl+Shift+4 | Repeats the last action |
+| Ctrl+Shift+5 | Selects all the text, as Ctrl+A does, and proofreads it. You can choose another action. |
 
 Every shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wizard hat icon next to the clock.
 
@@ -48,8 +50,9 @@ A preview marks what changed. Type a request such as "shorter" to change the res
 
 ### Good to know
 
+- To answer a message, select it and choose **Reply** in the menu. The draft opens in a window, and the message stays as it was.
 - To make results sound like you, add a few texts you wrote under **Settings > My style**. They are saved on your PC and sent along with the actions that use them.
-- Bold text, links, lists and fonts stay when text is replaced, in apps that copy them. If the result looks wrong in one of your apps, turn this off in **Settings > General**. A result that you edit in the preview is pasted as plain text.
+- Bold text, links, lists and fonts stay when text is replaced, in apps that copy them. If the result looks wrong in one of your apps, turn this off in **Settings > General**. It also stays when you edit the result in the preview, unless the edit leaves no room for it, such as joining two paragraphs.
 - The app itself can be shown in English or Hebrew: **Settings > General**.
 - Apps that run as administrator can't be read.
 

@@ -11,7 +11,8 @@ internal static class SelectionService
     private static readonly int[] Modifiers = [Win32.VK_CONTROL, Win32.VK_SHIFT, Win32.VK_MENU, Win32.VK_LWIN, Win32.VK_RWIN];
     private static readonly SemaphoreSlim OneAtATime = new(1, 1);
 
-    public static async Task<Selection> CaptureAsync()
+    /// <param name="all">Selects all the text in the app first, the way Ctrl+A does.</param>
+    public static async Task<Selection> CaptureAsync(bool all = false)
     {
         await OneAtATime.WaitAsync();
         try
@@ -23,7 +24,14 @@ internal static class SelectionService
             var text = "";
             byte[]? html = null;
             // In a terminal, Ctrl+C would stop the running program when nothing is selected.
-            var key = Win32.ClassName(window) is "CASCADIA_HOSTING_WINDOW_CLASS" or "ConsoleWindowClass" ? Win32.VK_INSERT : 'C';
+            var terminal = Win32.ClassName(window) is "CASCADIA_HOSTING_WINDOW_CLASS" or "ConsoleWindowClass";
+            var key = terminal ? Win32.VK_INSERT : 'C';
+            // A terminal would select its whole output, or only move the cursor.
+            if (all && !terminal)
+            {
+                Win32.SendKeys((Win32.VK_CONTROL, false), ('A', false), ('A', true), (Win32.VK_CONTROL, true));
+                await Task.Delay(120);
+            }
             Win32.SendKeys((Win32.VK_CONTROL, false), (key, false), (key, true), (Win32.VK_CONTROL, true));
             for (var waited = 0; waited < 800; waited += 20)
             {

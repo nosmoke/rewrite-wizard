@@ -20,6 +20,9 @@ public sealed class AppSettings
     public const string DefaultOpenAiQuickModel = "gpt-6-luna";
     public const string DefaultOpenAiStrongModel = "gpt-6.2-sol";
 
+    public const string DefaultRepeatShortcut = "Ctrl+Shift+4";
+    public const string DefaultAllTextShortcut = "Ctrl+Shift+5";
+
     public bool SetupDone { get; set; }
     public ConnectionKind Connection { get; set; } = ConnectionKind.ApiKey;
     public string QuickModel { get; set; } = DefaultQuickModel;
@@ -30,6 +33,12 @@ public sealed class AppSettings
     public string ChatGptQuickModel { get; set; } = "";
     public string ChatGptStrongModel { get; set; } = "";
     public string MenuShortcut { get; set; } = "Ctrl+Shift+Space";
+    /// <summary>Runs the last action again. Null in files from before 0.6.0.</summary>
+    public string? RepeatShortcut { get; set; }
+    /// <summary>Selects all the text first, then runs an action on it. Null in files from before 0.6.0.</summary>
+    public string? AllTextShortcut { get; set; }
+    /// <summary>The Id of the action for <see cref="AllTextShortcut"/>. Empty opens the menu.</summary>
+    public string? AllTextAction { get; set; }
     public LanguageChoice AppLanguage { get; set; } = LanguageChoice.SameAsWindows;
     public string Language1 { get; set; } = "English";
     public string Language2 { get; set; } = "Hebrew";
@@ -43,6 +52,8 @@ public sealed class AppSettings
     public UpdateMode Updates { get; set; } = UpdateMode.AskDaily;
     public DateTimeOffset? LastUpdateCheck { get; set; }
     public string SkippedVersion { get; set; } = "";
+    /// <summary>Which built-in actions this file has been offered, so that a deleted one does not return.</summary>
+    public int ActionsVersion { get; set; }
     public List<WritingAction> Actions { get; set; } = DefaultActions.Create();
 
     /// <summary>The name to show for whoever answers.</summary>
@@ -97,7 +108,23 @@ public sealed class AppSettings
             action.MyStyle ??= DefaultActions.UsesStyle(action.Id ?? "");
             if (string.IsNullOrWhiteSpace(action.Id)) action.Id = Guid.NewGuid().ToString("N");
         }
+        if (ActionsVersion < 1 && Actions.All(a => a.Id != DefaultActions.ReplyId))
+        {
+            var reply = DefaultActions.Create().Single(a => a.Id == DefaultActions.ReplyId);
+            reply.MyStyle = true;
+            Actions.Add(reply);
+        }
+        ActionsVersion = 1;
+        RepeatShortcut ??= UnlessTaken(DefaultRepeatShortcut, AllTextShortcut);
+        AllTextShortcut ??= UnlessTaken(DefaultAllTextShortcut, RepeatShortcut);
+        AllTextAction ??= DefaultActions.ProofreadId;
+        if (Actions.All(a => a.Id != AllTextAction)) AllTextAction = "";
         return this;
+
+        // A new shortcut starts out empty when the user already gave the usual one to something else.
+        string UnlessTaken(string usual, string? other) =>
+            Shortcut.FindDuplicates([("", usual), ("", MenuShortcut), ("", other ?? ""), .. Actions.Select(a => ("", a.Shortcut))])
+                .Any(d => d.StartsWith(usual + ":")) ? "" : usual;
     }
 }
 

@@ -2,6 +2,21 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.6.0
+
+Replies, repeats, and a preview that shows your formatting.
+
+### New
+
+- A new action, "Reply", drafts an answer to the message you selected. Where it needs something only you know, it leaves a placeholder in square brackets. Copy the draft from the window. It is last in the menu, under 0.
+- Press Ctrl+Shift+4 to repeat the last action on other text. You can change the shortcut under Settings > Actions. If you already use this one for something else, the new shortcut starts out empty.
+- Press Ctrl+Shift+5 to select all the text where you are typing and proofread it in one go. Under Settings > Actions you can change the shortcut and choose another action, or have it open the menu.
+- The preview shows bold text, links and lists. They now stay when you edit the result there, or ask for another change after an edit.
+
+### Fixed
+
+- Text with a list or a table lost all its formatting when it came from an app that writes HTML the short way, without the end of each item.
+
 ## 0.5.0
 
 The app speaks Hebrew, and update checks work.

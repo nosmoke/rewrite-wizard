@@ -85,7 +85,8 @@ public class SettingsTests : IDisposable
         var store = new SettingsStore(_folder);
         File.WriteAllText(store.FilePath, """{"Actions":[null,{"Name":"A","Instruction":"b","Shortcut":null}],"QuickModel":null}""");
         var loaded = store.Load();
-        Assert.Equal("", Assert.Single(loaded.Actions).Shortcut);
+        Assert.Equal(["A", "Reply"], loaded.Actions.Select(a => a.Name));
+        Assert.Equal("", loaded.Actions[0].Shortcut);
         Assert.Equal(AppSettings.DefaultQuickModel, loaded.QuickModel);
     }
 

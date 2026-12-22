@@ -29,6 +29,9 @@
     <Grid>
       <TextBox x:Name="Text" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                VerticalContentAlignment="Top" SpellCheck.IsEnabled="False" AutomationProperties.Name="Result"/>
+      <!-- Shows bold text and links. The box above always holds the same text without them. -->
+      <RichTextBox x:Name="Rich" FlowDirection="LeftToRight" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" SpellCheck.IsEnabled="False"
+                   AutomationProperties.Name="Result"/>
       <!-- Struck through and underlined, so that the marks don't depend on color alone. -->
       <RichTextBox x:Name="Changes" FlowDirection="LeftToRight" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" AutomationProperties.Name="Changes"/>
     </Grid>
