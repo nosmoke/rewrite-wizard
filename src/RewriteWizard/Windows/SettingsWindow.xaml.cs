@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using RewriteWizard.Core;
 using RewriteWizard.Services;
@@ -31,6 +32,9 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings, bool hasKey)
     {
         InitializeComponent();
+        // Fits small laptop screens.
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 24);
+        Width = Math.Min(Width, SystemParameters.WorkArea.Width - 24);
         _settings = settings;
         _hasKey = hasKey;
         _actions = new(settings.Actions);
@@ -90,6 +94,9 @@ public partial class SettingsWindow : Window
         CheckNow.Click += async (_, _) => await CheckNowAsync();
         foreach (var release in ReleaseNotes.BuiltIn()) Releases.Children.Add(ReleaseCard(release));
 
+        // The icon file holds several sizes. The largest one stays sharp.
+        Logo.Source = BitmapDecoder.Create(new Uri("pack://application:,,,/icon.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
+            .Frames.MaxBy(f => f.PixelWidth);
         AboutVersion.Text = $"Version {UpdateService.CurrentVersion}";
         SourceCode.Click += (_, _) => TrayIcon.OpenLink(UpdateService.Repository);
         ReportProblem.Click += (_, _) => TrayIcon.OpenLink(UpdateService.Repository + "/issues/new");

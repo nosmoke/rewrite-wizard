@@ -2,6 +2,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" ShutdownMode="OnExplicitShutdown" ThemeMode="System">
   <!-- The Wizard... colors are set by ThemeService. -->
   <Application.Resources>
+    <!-- Windows shows this only while the keyboard is used. -->
+    <Style x:Key="FocusRing">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate><Border Margin="-3" CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource WizardText}"/></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Hint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource WizardDim}"/>
       <Setter Property="FontSize" Value="13"/>
@@ -49,9 +57,6 @@
                 <Setter TargetName="Row" Property="Background" Value="{DynamicResource WizardAccent}"/>
                 <Setter Property="Foreground" Value="{DynamicResource WizardOnAccent}"/>
               </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource WizardText}"/>
-              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -61,7 +66,7 @@
     <Style x:Key="Switch" TargetType="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource WizardText}"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
@@ -80,9 +85,6 @@
                 <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource WizardAccent}"/>
                 <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource WizardOnAccent}"/>
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource WizardText}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
             </ControlTemplate.Triggers>

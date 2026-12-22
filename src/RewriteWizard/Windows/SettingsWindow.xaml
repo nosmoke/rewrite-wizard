@@ -23,7 +23,7 @@
     </Style>
     <Style TargetType="TabItem">
       <Setter Property="Foreground" Value="{DynamicResource WizardText}"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
@@ -41,7 +41,6 @@
                 <Setter TargetName="Symbol" Property="Foreground" Value="{DynamicResource WizardAccent}"/>
                 <Setter TargetName="Name" Property="TextElement.FontWeight" Value="SemiBold"/>
               </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource WizardText}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -67,7 +66,7 @@
       <Setter Property="GroupName" Value="Theme"/>
       <Setter Property="Foreground" Value="{DynamicResource WizardText}"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
@@ -84,7 +83,6 @@
                 <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource WizardAccent}"/>
                 <Setter TargetName="Name" Property="TextElement.FontWeight" Value="SemiBold"/>
               </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource WizardText}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -284,7 +282,7 @@
           <TextBlock Text="About" Style="{StaticResource PageTitle}"/>
           <Border Style="{StaticResource Card}"><StackPanel>
             <DockPanel>
-              <Image Source="/icon.ico" Width="56" Height="56" Margin="0,0,16,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+              <Image x:Name="Logo" Width="56" Height="56" Margin="0,0,16,0" RenderOptions.BitmapScalingMode="HighQuality"/>
               <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="Rewrite Wizard" FontSize="20" FontWeight="SemiBold"/>
                 <TextBlock x:Name="AboutVersion" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
