@@ -181,14 +181,77 @@ try
         using var second = Process.Start(app);
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(500);
-        Shot("settings");
-        // Ctrl+Tab moves to the next tab.
-        await Press(ctrl, 0x09);
+        // Ctrl+Tab moves to the next page.
+        foreach (var page in new[] { "connection", "actions", "appearance", "general", "whats-new", "about" })
+        {
+            Shot("settings-light-" + page);
+            await Press(ctrl, 0x09);
+            await Task.Delay(600);
+        }
+        Expect(Brightness() > 0.7, "the light theme is dark");
+        await Press(escape);
+    });
+
+    await Check("The dark theme reaches the menu, the preview and the settings", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Dark });
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, space);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Task.Delay(600);
+        Shot("menu-dark");
+        Expect(Brightness() < 0.4, "the menu is light");
+        await Press('2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        Shot("preview-dark");
+        Expect(Brightness() < 0.4, "the preview is light");
+        await Press(escape);
+        using var second = Process.Start(app);
+        await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(700);
-        Shot("settings-actions");
-        await Press(ctrl, 0x09);
+        foreach (var page in new[] { "connection", "actions", "appearance", "general", "whats-new", "about" })
+        {
+            Shot("settings-dark-" + page);
+            Expect(Brightness() < 0.4, $"the {page} page is light");
+            await Press(ctrl, 0x09);
+            await Task.Delay(600);
+        }
+    });
+
+    await Check("Bold text and links stay when a web page's text is replaced", async () =>
+    {
+        WebBrowser web = null!;
+        Form page = null!;
+        form.Invoke(() =>
+        {
+            web = new WebBrowser { Dock = DockStyle.Fill, DocumentText = "<html><body contenteditable='true'><p>Some <b>bold</b> text and a <a href='https://example.com/a'>link</a></p></body></html>" };
+            page = new Form { Text = "Web page", Width = 700, Height = 300, StartPosition = FormStartPosition.Manual, Location = new(60, 60) };
+            page.Controls.Add(web);
+            page.Show();
+        });
+        await Until(() => (bool)form.Invoke(() => web.ReadyState == WebBrowserReadyState.Complete), 10000);
+        form.Invoke(() =>
+        {
+            page.Activate();
+            WindowTools.BringToFront(page.Handle);
+            web.Focus();
+            web.Document!.Body!.Focus();
+            web.Document.ExecCommand("SelectAll", false, "");
+        });
         await Task.Delay(500);
-        Shot("settings-general");
+        await Press(ctrl, shift, '1');
+        string Body() => (string)form.Invoke(() => web.Document!.Body!.InnerHtml ?? "");
+        try { await Until(() => Body().Contains('+'), 15000); }
+        finally { Console.WriteLine("      the page now holds: " + Body()); }
+        await Task.Delay(1000);
+        Expect(Body().Contains("bold</b>", StringComparison.OrdinalIgnoreCase) || Body().Contains("bold</strong>", StringComparison.OrdinalIgnoreCase), "the bold text is gone");
+        Expect(Body().Contains("https://example.com/a"), "the link is gone");
+        Expect(!Body().Contains("b_"), "a stand-in tag was left behind");
+        form.Invoke(page.Close);
     });
 
     await Check("The key vault stores and deletes", () =>
@@ -294,6 +357,19 @@ bool TextIsOnTheRight()
         for (var y = 0; y < bitmap.Height; y++)
             if (bitmap.GetPixel(x, y).GetBrightness() < 0.4) _ = x < width / 2 ? left++ : right++;
     return right > left;
+}
+
+// The average brightness of the window in front, from 0 to 1.
+double Brightness()
+{
+    Native.GetWindowRect(Win32.GetForegroundWindow(), out var area);
+    using var bitmap = new Bitmap(area.Right - area.Left, area.Bottom - area.Top);
+    using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(area.Left, area.Top, 0, 0, bitmap.Size);
+    double sum = 0;
+    var count = 0;
+    for (var x = 5; x < bitmap.Width; x += 9)
+        for (var y = 5; y < bitmap.Height; y += 9, count++) sum += bitmap.GetPixel(x, y).GetBrightness();
+    return sum / count;
 }
 
 void Sta(Action action)

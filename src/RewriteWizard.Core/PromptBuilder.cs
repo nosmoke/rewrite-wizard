@@ -14,11 +14,17 @@ public static class PromptBuilder
         + "Your whole reply is used as the result, so return only the result. Leave out introductions, explanations, "
         + "surrounding quotation marks and the tags.";
 
+    private const string FormattedRules =
+        "\n\nThe text contains numbered tags such as <b_1>...</b_1> that stand for its formatting. Keep them in the result, around "
+        + "the words they belong to, with exactly the same names. Every opened tag must be closed, and tags must not overlap. When "
+        + "words move or merge, you may move, repeat or drop a tag, but never invent one. A tag such as <img_3/> stands for one "
+        + "object: keep it in its place. Do not add any other formatting marks, such as Markdown.";
+
     private const string NoTextRules =
         "You are a writing assistant built into a desktop app. Do what the user asks. Your whole reply is used as the "
         + "result, so return only the result. Use plain text without Markdown.";
 
-    public static ClaudeRequest Build(AppSettings settings, WritingAction action, string selectedText)
+    public static ClaudeRequest Build(AppSettings settings, WritingAction action, string selectedText, bool formatted = false)
     {
         if (selectedText.Length > MaxCharacters)
             throw new ClaudeException($"The selection is too long. The limit is {MaxCharacters:N0} characters.");
@@ -27,7 +33,7 @@ public static class PromptBuilder
         if (string.IsNullOrWhiteSpace(selectedText)) return new(model, NoTextRules, action.Instruction, quick);
         var instruction = action.Instruction
             .Replace("{language1}", settings.Language1).Replace("{language2}", settings.Language2);
-        return new(model, TextRules,
+        return new(model, formatted ? TextRules + FormattedRules : TextRules,
             $"<action>\n{instruction}\n</action>\n\n<selected_text>\n{selectedText}\n</selected_text>", quick);
     }
 }

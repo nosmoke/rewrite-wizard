@@ -1,6 +1,19 @@
 # Release notes
 
-Each release needs a section here, written in plain words. The same text appears on GitHub and in the app's update window.
+Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
+
+## 0.2.0
+
+A new look, and your formatting stays.
+
+### New
+
+- Choose a light theme, a dark theme, or the same as Windows, under Settings > Appearance.
+- The settings have a new design, with a page for each topic.
+- A "What's new" page in the settings shows the release notes of every version. New versions appear there too.
+- Bold text, links, lists and fonts stay when your text is replaced, in apps that support them. You can turn this off under Settings > General.
+- An About page with the version, credits, license and privacy information.
+- After a translation between English and Hebrew, formatted paragraphs switch to the right direction.
 
 ## 0.1.0
 

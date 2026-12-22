@@ -1,8 +1,9 @@
+using RewriteWizard.Core;
 using RewriteWizard.Native;
 
 namespace RewriteWizard.Services;
 
-internal sealed record Selection(nint Window, string Text);
+internal sealed record Selection(nint Window, string Text, FormattedText? Formatted = null);
 
 /// <summary>Reads the selected text from the active app, and pastes a result back over it.</summary>
 internal static class SelectionService
@@ -20,6 +21,7 @@ internal static class SelectionService
             var saved = await ClipboardAccess.SaveAsync();
             var before = Win32.GetClipboardSequenceNumber();
             var text = "";
+            byte[]? html = null;
             // In a terminal, Ctrl+C would stop the running program when nothing is selected.
             var key = Win32.ClassName(window) is "CASCADIA_HOSTING_WINDOW_CLASS" or "ConsoleWindowClass" ? Win32.VK_INSERT : 'C';
             Win32.SendKeys((Win32.VK_CONTROL, false), (key, false), (key, true), (Win32.VK_CONTROL, true));
@@ -28,17 +30,17 @@ internal static class SelectionService
                 await Task.Delay(20);
                 if (Win32.GetClipboardSequenceNumber() == before) continue;
                 await Task.Delay(30); // Some apps write in several steps.
-                text = await ClipboardAccess.ReadTextAsync();
+                (text, html) = await ClipboardAccess.ReadTextAsync();
                 break;
             }
             if (Win32.GetClipboardSequenceNumber() != before) await ClipboardAccess.RestoreAsync(saved);
-            return new Selection(window, text);
+            return new Selection(window, text, FormattedText.Read(html, text));
         }
         finally { OneAtATime.Release(); }
     }
 
     /// <summary>Returns false, without pasting, when the original window is no longer in front.</summary>
-    public static async Task<bool> PasteAsync(nint window, string text)
+    public static async Task<bool> PasteAsync(nint window, Answer answer)
     {
         await OneAtATime.WaitAsync();
         try
@@ -50,7 +52,7 @@ internal static class SelectionService
             }
             await ReleaseModifiersAsync();
             var saved = await ClipboardAccess.SaveAsync();
-            await ClipboardAccess.WriteTextAsync(text, temporary: true);
+            await ClipboardAccess.WriteTextAsync(answer, temporary: true);
             var ours = Win32.GetClipboardSequenceNumber();
             if (Win32.GetForegroundWindow() != window)
             {

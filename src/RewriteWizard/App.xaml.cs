@@ -63,10 +63,11 @@ public partial class App : Application
             e.Handled = true;
         };
         Settings = _store.Load();
+        ThemeService.Use(Settings.Theme);
         _messages = new HwndSource(new HwndSourceParameters("RewriteWizard") { ParentWindow = -3, WindowStyle = 0 });
         MessageWindow = _messages.Handle;
         _hotkeys = new HotkeyService(_messages);
-        _tray = new TrayIcon(ShowSettings, () => _ = CheckForUpdatesAsync(asked: true), Quit);
+        _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), Quit);
         ResumeHotkeys(announceRefused: true);
 
         _updateTimer.Tick += async (_, _) =>
@@ -166,8 +167,14 @@ public partial class App : Application
         return string.IsNullOrWhiteSpace(key) ? throw new ClaudeException("Add your Claude API key in Settings first.") : new ApiClaudeClient(key.Trim());
     }
 
-    private Task<string> AskClaudeAsync(WritingAction action, string text, IProgress<string>? progress, CancellationToken cancel) =>
-        CreateClient(Settings).CompleteAsync(PromptBuilder.Build(Settings, action, text), progress, cancel);
+    private async Task<Answer> AskClaudeAsync(WritingAction action, Selection selection, IProgress<string>? progress, CancellationToken cancel)
+    {
+        // An explanation or summary is only shown, so the original formatting has no place in it.
+        var formatted = Settings.KeepFormatting && action.Output != OutputMode.Window ? selection.Formatted : null;
+        var request = PromptBuilder.Build(Settings, action, formatted?.Markup ?? selection.Text, formatted is not null);
+        var reply = await CreateClient(Settings).CompleteAsync(request, progress, cancel);
+        return formatted?.Apply(reply) ?? new Answer(TextTools.FitToOriginal(selection.Text, reply));
+    }
 
     private async Task RunAsync(WritingAction action, Selection selection)
     {
@@ -188,7 +195,7 @@ public partial class App : Application
         busy.Show();
         try
         {
-            var result = TextTools.FitToOriginal(selection.Text, await AskClaudeAsync(action, selection.Text, null, job.Token));
+            var result = await AskClaudeAsync(action, selection, null, job.Token);
             busy.Close();
             if (!await SelectionService.PasteAsync(selection.Window, result))
                 ShowResult(action, selection, result, "You moved to another window, so nothing was replaced.");
@@ -203,16 +210,16 @@ public partial class App : Application
         }
     }
 
-    private void ShowResult(WritingAction action, Selection selection, string? ready, string? note)
+    private void ShowResult(WritingAction action, Selection selection, Answer? ready, string? note)
     {
         var window = new ResultWindow(action.Name, canReplace: action.Output != OutputMode.Window && selection.Text.Length > 0,
-            (progress, cancel) => AskClaudeAsync(action, selection.Text, progress, cancel), ready, note);
-        window.Accepted += async text =>
+            (progress, cancel) => AskClaudeAsync(action, selection, progress, cancel), ready, note);
+        window.Accepted += async answer =>
         {
             window.Hide();
             WindowTools.BringToFront(selection.Window);
             var pasted = false;
-            try { pasted = await SelectionService.PasteAsync(selection.Window, TextTools.FitToOriginal(selection.Text, text)); }
+            try { pasted = await SelectionService.PasteAsync(selection.Window, answer.Html is null ? new(TextTools.FitToOriginal(selection.Text, answer.Text)) : answer); }
             catch (InvalidOperationException) { }
             if (pasted) window.Close();
             else window.ShowAgain("The original window could not be reached. Copy the text instead.");
@@ -224,7 +231,9 @@ public partial class App : Application
 
     // ---- Settings and updates ----
 
-    private void ShowSettings()
+    private void ShowSettings() => ShowSettingsPage(null);
+
+    private void ShowSettingsPage(int? page)
     {
         if (_settingsWindow is null)
         {
@@ -232,10 +241,13 @@ public partial class App : Application
             _settingsWindow.Closed += (_, _) =>
             {
                 _settingsWindow = null;
+                // Undoes a theme that was tried out and not saved.
+                ThemeService.Use(Settings.Theme);
                 ResumeHotkeys();
             };
             _settingsWindow.Show();
         }
+        if (page is { } index) _settingsWindow.ShowPage(index);
         _settingsWindow.Activate();
     }
 
@@ -249,39 +261,38 @@ public partial class App : Application
         ResumeHotkeys(announceRefused: true);
     }
 
-    internal async Task CheckForUpdatesAsync(bool asked)
+    private async Task CheckFromTrayAsync()
     {
-        if (!_updates.CanUpdate)
-        {
-            if (asked) _tray.Notify("Updates are not available", "This copy was not installed with the setup file.");
-            return;
-        }
+        if (await CheckForUpdatesAsync(asked: true) is { } answer) _tray.Notify("Check for new versions", answer);
+    }
+
+    /// <summary>Shows a new version on the What's new page. Returns what to tell the user when there is none.</summary>
+    internal async Task<string?> CheckForUpdatesAsync(bool asked)
+    {
+        if (!_updates.CanUpdate) return "This copy was not installed with the setup file, so it can't update itself.";
         try
         {
             var update = await _updates.CheckAsync();
             Settings.LastUpdateCheck = DateTimeOffset.UtcNow;
             _store.Save(Settings);
-            var version = update?.TargetFullRelease.Version.ToString();
-            if (update is null)
-            {
-                if (asked) _tray.Notify("You are up to date", $"Version {UpdateService.CurrentVersion} is the newest.");
-                return;
-            }
-            if (!asked && version == Settings.SkippedVersion) return;
-            var window = new UpdateWindow(version!, update.TargetFullRelease.NotesMarkdown ?? "", progress => _updates.InstallAsync(update, progress));
-            window.Skipped += () =>
-            {
-                Settings.SkippedVersion = version!;
-                _store.Save(Settings);
-            };
-            window.Show();
-            window.Activate();
+            if (update is null) return $"You have the newest version, {UpdateService.CurrentVersion}.";
+            var version = update.TargetFullRelease.Version.ToString();
+            if (!asked && version == Settings.SkippedVersion) return null;
+            ShowSettingsPage(SettingsWindow.WhatsNewPage);
+            _settingsWindow!.ShowUpdate(version, update.TargetFullRelease.NotesMarkdown ?? "", progress => _updates.InstallAsync(update, progress));
+            return null;
         }
         catch (Exception e)
         {
             // The daily check stays quiet, for example when the PC is offline.
             LogError(e);
-            if (asked) _tray.Notify("Could not check for updates", "Check your internet connection and try again.");
+            return "Could not check for new versions. Check your internet connection and try again.";
         }
+    }
+
+    internal void SkipVersion(string version)
+    {
+        Settings.SkippedVersion = version;
+        _store.Save(Settings);
     }
 }
