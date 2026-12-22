@@ -1,0 +1,11 @@
+name: Temporary icon check
+on: { push: { branches: [temp-icon-check] } }
+permissions: { contents: read }
+jobs:
+  icon:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: ./icon-check.ps1
