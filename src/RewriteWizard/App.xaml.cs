@@ -34,6 +34,8 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private CancellationTokenSource? _job;
     private bool _capturing;
+    /// <summary>For repeating it. Only kept until the app closes, because a request can hold the user's own words.</summary>
+    private WritingAction? _lastAction;
 
     internal static nint MessageWindow { get; set; }
     internal AppSettings Settings { get; private set; } = new();
@@ -120,6 +122,7 @@ public partial class App : Application
     internal void ResumeHotkeys(bool announceRefused = false)
     {
         var items = new List<(string, string, Action)> { (Tr("Menu"), Settings.MenuShortcut, () => _ = OpenMenuAsync()) };
+        items.Add((Tr("Repeat the last action"), Settings.RepeatShortcut ?? "", () => _ = RepeatAsync()));
         items.AddRange(Settings.Actions.Where(a => a.Enabled)
             .Select(a => (a.Name, a.Shortcut, (Action)(() => _ = RunFromShortcutAsync(a)))));
         var refused = _hotkeys.Register(items);
@@ -165,6 +168,17 @@ public partial class App : Application
         if (await CaptureAsync() is { } selection) await RunAsync(action, selection);
     }
 
+    private async Task RepeatAsync()
+    {
+        if (_lastAction is not { } last)
+        {
+            _tray.Notify(Tr("Nothing to repeat yet"), Tr("Use an action first. This shortcut then runs it again on any text you select."));
+            return;
+        }
+        if (await CaptureAsync() is { } selection)
+            await RunAsync(DefaultActions.Again(last, Settings.Actions, !string.IsNullOrWhiteSpace(selection.Text)), selection);
+    }
+
     // ---- Actions ----
 
     internal static IAiClient CreateClient(AppSettings settings, string? key = null)
@@ -202,6 +216,7 @@ public partial class App : Application
             _tray.Notify(Tr("No text selected"), Tr("Select some text first. Apps that run as administrator can't be read."));
             return;
         }
+        _lastAction = action;
         _job?.Cancel();
         var job = _job = new CancellationTokenSource();
         if (action.Output != OutputMode.Replace)

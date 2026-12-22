@@ -212,10 +212,17 @@
       <TabItem Header="Actions" Tag="&#xE70F;">
         <DockPanel Margin="24,8,24,0">
           <TextBlock DockPanel.Dock="Top" Text="Actions" Style="{StaticResource PageTitle}"/>
-          <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,10"><DockPanel>
-            <w:ShortcutBox x:Name="MenuKey" DockPanel.Dock="Right" Width="190" AutomationProperties.Name="Shortcut that opens the menu"/>
-            <TextBlock Text="Shortcut that opens the menu" VerticalAlignment="Center"/>
-          </DockPanel></Border>
+          <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="16,10"><Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <DockPanel>
+              <w:ShortcutBox x:Name="MenuKey" DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Shortcut that opens the menu"/>
+              <TextBlock Text="Open the menu" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Grid.Column="2">
+              <w:ShortcutBox x:Name="RepeatKey" DockPanel.Dock="Right" Width="164" AutomationProperties.Name="Shortcut that repeats the last action"/>
+              <TextBlock Text="Repeat the last action" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </DockPanel>
+          </Grid></Border>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <DockPanel>
@@ -299,7 +306,7 @@
               <StackPanel Grid.Column="2"><TextBlock Text="Words to avoid" Style="{StaticResource Label}"/><TextBox x:Name="WordsToAvoid" MaxLength="1000" AutomationProperties.Name="Words to avoid"/></StackPanel>
             </Grid>
           </Border>
-          <TextBlock Style="{StaticResource Hint}" Text="Rewrite, Friendly, Professional, Concise and your own requests use this. You can change that for each action under Actions. What you enter here is saved on this PC and sent along with those requests, so leave out anything private."/>
+          <TextBlock Style="{StaticResource Hint}" Text="Rewrite, Friendly, Professional, Concise, Reply and your own requests use this. You can change that for each action under Actions. What you enter here is saved on this PC and sent along with those requests, so leave out anything private."/>
         </StackPanel></ScrollViewer>
       </TabItem>
 

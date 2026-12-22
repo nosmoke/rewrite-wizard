@@ -365,6 +365,93 @@ try
         form.Invoke(page.Close);
     });
 
+    await Check("The preview shows bold text and links, and an edit there keeps them", async () =>
+    {
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light });
+        Start("--background");
+        await Task.Delay(4000);
+        WebBrowser web = null!;
+        Form page = null!;
+        form.Invoke(() =>
+        {
+            web = new WebBrowser { Dock = DockStyle.Fill, DocumentText = "<html><body contenteditable='true'><p>Some <b>bold</b> text and a <a href='https://example.com/a'>link</a></p><ul><li>One</li><li>Two</li></ul></body></html>" };
+            page = new Form { Text = "Web page", Width = 700, Height = 300, StartPosition = FormStartPosition.Manual, Location = new(60, 60) };
+            page.Controls.Add(web);
+            page.Show();
+        });
+        await Until(() => (bool)form.Invoke(() => web.ReadyState == WebBrowserReadyState.Complete), 10000);
+        form.Invoke(() =>
+        {
+            page.Activate();
+            WindowTools.BringToFront(page.Handle);
+            web.Focus();
+            web.Document!.Body!.Focus();
+            web.Document.ExecCommand("SelectAll", false, "");
+        });
+        await Task.Delay(500);
+        await Press(ctrl, shift, '2');
+        await Until(() => Title() == "Rewrite", 5000);
+        await Task.Delay(3500);
+        Shot("formatted-changes");
+        var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        ((TogglePattern)Find(preview, "ShowChanges").GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+        await Task.Delay(300);
+        Find(preview, "Rich").SetFocus();
+        await Press(ctrl, 0x23); // End
+        await Press(space);
+        await Press('X');
+        await Press('Y');
+        await Task.Delay(800);
+        Shot("formatted-edit");
+        await Press(ctrl, enter);
+        string Body() => (string)form.Invoke(() => web.Document!.Body!.InnerHtml ?? "");
+        try { await Until(() => Body().Contains("xy"), 5000); }
+        finally { Console.WriteLine("      the page now holds: " + Body()); }
+        await Task.Delay(1000);
+        Expect(Body().Contains("bold</b>", StringComparison.OrdinalIgnoreCase) || Body().Contains("bold</strong>", StringComparison.OrdinalIgnoreCase), "the bold text is gone");
+        Expect(Body().Contains("https://example.com/a"), "the link is gone");
+        Expect(Body().Contains("two xy</li>", StringComparison.OrdinalIgnoreCase), "the list is gone");
+        form.Invoke(page.Close);
+    });
+
+    await Check("One shortcut repeats the last action on new text", async () =>
+    {
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        Select("nothing yet", 0, 11);
+        await Press(ctrl, shift, '4');
+        await Task.Delay(2500);
+        Expect(Text() == "nothing yet", "something ran before there was a last action");
+        Select("first", 0, 5);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "+ first", 15000);
+        await Task.Delay(1200);
+        Select("second", 0, 6);
+        await Press(ctrl, shift, '4');
+        await Until(() => Text() == "+ second", 15000);
+        await Task.Delay(1200);
+    });
+
+    await Check("A reply is drafted next to the message, which stays as it was", async () =>
+    {
+        Select("Can we meet on Monday?", 0, 22);
+        await Press(ctrl, shift, space);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Task.Delay(600);
+        Shot("menu-reply");
+        await Press('0');
+        await Until(() => Title() == "Reply", 5000);
+        await Task.Delay(3500);
+        Shot("reply");
+        Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Draft a short reply"), "the reply was not asked for");
+        await Press(ctrl, enter);
+        await Task.Delay(500);
+        Expect(Title() == "Reply" && Text() == "Can we meet on Monday?", "the message was replaced");
+        await Press(escape);
+    });
+
     await Check("The key vault stores and deletes", () =>
     {
         const string target = "RewriteWizard:Test";

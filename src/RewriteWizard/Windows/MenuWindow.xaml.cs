@@ -23,7 +23,7 @@ public partial class MenuWindow : Window
         UiLanguage.FollowText(Ask);
         _hasText = !string.IsNullOrWhiteSpace(text);
         AskHint.Text = _hasText ? Tr("Describe a change, or pick one below") : Tr("Ask {0} anything", assistant);
-        List.ItemsSource = actions.Select((a, i) => new Row(i < 9 ? $"{i + 1}" : "", a)).ToList();
+        List.ItemsSource = actions.Select((a, i) => new Row(i < 10 ? $"{(i + 1) % 10}" : "", a)).ToList();
         if (!_hasText)
         {
             List.Visibility = Visibility.Collapsed;
@@ -97,6 +97,7 @@ public partial class MenuWindow : Window
     private static int? Digit(Key key) => key switch
     {
         >= Key.D1 and <= Key.D9 => key - Key.D0,
+        Key.D0 or Key.NumPad0 => 10,
         >= Key.NumPad1 and <= Key.NumPad9 => key - Key.NumPad0,
         _ => null,
     };

@@ -32,6 +32,7 @@ public sealed class WritingAction
 public static class DefaultActions
 {
     public const string AskId = "ask";
+    public const string ReplyId = "reply";
 
     private const string KeepLanguage = "Write in the same language as the original text.";
 
@@ -95,7 +96,20 @@ public static class DefaultActions
             Instruction = "Summarize the text. Start with the main point, then the details that matter. Use plain "
                 + "text without Markdown. " + KeepLanguage,
         },
+        // Last, so that the others keep their numbers in the menu.
+        new()
+        {
+            Id = ReplyId, Name = "Reply", Output = OutputMode.Window,
+            Instruction = "Draft a short reply to the message. Answer every question and request in it. Where the answer "
+                + "depends on something that only the user knows, put a short placeholder in square brackets, such as "
+                + "[date]. Match the message's level of formality. Use plain text without Markdown. Write in the same "
+                + "language as the message.",
+        },
     ];
+
+    /// <summary>The action to run when the user repeats the last one, with any changes made to it in the settings since.</summary>
+    public static WritingAction Again(WritingAction last, IEnumerable<WritingAction> actions, bool hasText) =>
+        last.Id == AskId ? Ask(last.Instruction, hasText) : actions.FirstOrDefault(a => a.Id == last.Id) ?? last;
 
     /// <summary>Fixing mistakes, translating and explaining stay neutral. Everything else can sound like the user.</summary>
     public static bool UsesStyle(string id) => id is not ("proofread" or "translate" or "ai-prompt" or "explain" or "summary");

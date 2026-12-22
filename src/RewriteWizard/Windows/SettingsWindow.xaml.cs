@@ -77,6 +77,8 @@ public partial class SettingsWindow : Window
 
         MenuKey.Shortcut = settings.MenuShortcut;
         MenuKey.Checked += ShowMessage;
+        RepeatKey.Shortcut = settings.RepeatShortcut ?? "";
+        RepeatKey.Checked += ShowMessage;
         ActionKey.Checked += problem =>
         {
             ShowMessage(problem);
@@ -465,6 +467,7 @@ public partial class SettingsWindow : Window
         _settings.Connection = ChosenConnection;
         KeepModels();
         _settings.MenuShortcut = MenuKey.Shortcut;
+        _settings.RepeatShortcut = RepeatKey.Shortcut;
         _settings.StyleSamples = Samples.Text.Trim();
         _settings.WordsToUse = WordsToUse.Text.Trim();
         _settings.WordsToAvoid = WordsToAvoid.Text.Trim();
@@ -507,7 +510,7 @@ public partial class SettingsWindow : Window
             ShowMessage(Tr("Every action needs a name and an instruction."));
             return false;
         }
-        var clashes = Shortcut.FindDuplicates([(Tr("Menu"), _settings.MenuShortcut), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
+        var clashes = Shortcut.FindDuplicates([(Tr("Menu"), _settings.MenuShortcut), (Tr("Repeat the last action"), _settings.RepeatShortcut ?? ""), .. _actions.Where(a => a.Enabled).Select(a => (a.Name, a.Shortcut))]);
         if (clashes.Count > 0)
         {
             ShowMessage(Tr("Used more than once: {0}", string.Join("; ", clashes)));

@@ -89,8 +89,6 @@
   "Ask {0} anything": "שאלו את {0} כל דבר",
   "No text is selected. You can still ask {0} something above.": "לא נבחר טקסט. עדיין אפשר לשאול את {0} משהו למעלה.",
   "Copied.": "הועתק.",
-  "You edited the text, so it will be pasted without bold, links and lists.": "ערכתם את הטקסט, ולכן הוא יודבק בלי הדגשות, קישורים ורשימות.",
-  "Bold text, links and lists will be kept, even though they don't show here.": "הדגשות, קישורים ורשימות יישמרו, גם אם הם לא מוצגים כאן.",
   "Too different to show changes": "השינויים רבים מכדי להציג",
   "Show changes": "הצגת שינויים",
   "Haiku 5.5, fastest and cheapest": "Haiku 5.5, הכי מהיר והכי זול",
@@ -204,7 +202,6 @@
   "Paste two or three texts you wrote yourself, such as emails. Results will copy their tone, not what they say. If you write in more than one language, add a sample of each.": "הדביקו שניים או שלושה טקסטים שכתבתם בעצמכם, למשל אימיילים. התוצאות יחקו את הטון שלהם, לא את התוכן. אם אתם כותבים בכמה שפות, הוסיפו דוגמה מכל שפה.",
   "Words to use": "מילים להשתמש בהן",
   "Words to avoid": "מילים להימנע מהן",
-  "Rewrite, Friendly, Professional, Concise and your own requests use this. You can change that for each action under Actions. What you enter here is saved on this PC and sent along with those requests, so leave out anything private.": "הפעולות \"שכתוב\", \"ידידותי\", \"מקצועי\", \"תמציתי\" והבקשות שלכם משתמשות בזה. אפשר לשנות את זה לכל פעולה בעמוד \"פעולות\". מה שתזינו כאן נשמר במחשב הזה ונשלח יחד עם הבקשות האלה, אז אל תכללו דברים פרטיים.",
   "Appearance": "מראה",
   "Light": "בהיר",
   "Dark": "כהה",
@@ -252,5 +249,13 @@
   "Translate": "תרגום",
   "AI prompt": "פרומפט ל-AI",
   "Explain": "הסבר",
-  "Summary": "סיכום"
+  "Summary": "סיכום",
+  "Rewrite, Friendly, Professional, Concise, Reply and your own requests use this. You can change that for each action under Actions. What you enter here is saved on this PC and sent along with those requests, so leave out anything private.": "הפעולות \"שכתוב\", \"ידידותי\", \"מקצועי\", \"תמציתי\", \"תשובה\" והבקשות שלכם משתמשות בזה. אפשר לשנות את זה לכל פעולה בעמוד \"פעולות\". מה שתזינו כאן נשמר במחשב הזה ונשלח יחד עם הבקשות האלה, אז אל תכללו דברים פרטיים.",
+  "Reply": "תשובה",
+  "Repeat the last action": "חזרה על הפעולה האחרונה",
+  "Shortcut that repeats the last action": "קיצור לחזרה על הפעולה האחרונה",
+  "Open the menu": "פתיחת התפריט",
+  "Nothing to repeat yet": "עדיין אין על מה לחזור",
+  "Use an action first. This shortcut then runs it again on any text you select.": "קודם השתמשו בפעולה כלשהי. אחר כך הקיצור הזה יפעיל אותה שוב על כל טקסט שתבחרו.",
+  "This change leaves no room for the formatting, so the text will be pasted without bold, links and lists.": "השינוי הזה לא משאיר מקום לעיצוב, ולכן הטקסט יודבק בלי הדגשות, קישורים ורשימות."
 }
