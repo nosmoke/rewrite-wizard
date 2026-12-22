@@ -27,6 +27,7 @@ const int ctrl = Win32.VK_CONTROL, shift = Win32.VK_SHIFT, space = 0x20, enter =
 
 // The "other app": a plain text box in its own thread.
 TextBox box = null!;
+var rightClicks = 0;
 var keysSeen = new System.Collections.Concurrent.ConcurrentBag<Keys>();
 Form form = null!;
 using var ready = new ManualResetEventSlim();
@@ -35,6 +36,7 @@ var ui = new Thread(() =>
     box = new TextBox { Multiline = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 14), HideSelection = false };
     form = new Form { Text = "Another app", Width = 760, Height = 420, StartPosition = FormStartPosition.Manual, Location = new(40, 40) };
     form.Controls.Add(box);
+    box.MouseDown += (_, e) => rightClicks += e.Button == MouseButtons.Right ? 1 : 0;
     box.KeyDown += (_, e) => keysSeen.Add(e.KeyData);
     form.Shown += (_, _) => ready.Set();
     Application.Run(form);
@@ -416,6 +418,43 @@ try
         form.Invoke(page.Close);
     });
 
+    await Check("Ctrl + right-click opens the menu on the selected text, and other clicks reach the app", async () =>
+    {
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        rightClicks = 0;
+        await RightClick(withCtrl: true);
+        await Until(() => Title() == "Rewrite Wizard", 5000);
+        await Task.Delay(600);
+        Shot("mouse-menu");
+        Expect(rightClicks == 0, "the app underneath got the click too");
+        await Press('1');
+        await Until(() => Text() == "+ Please fix this", 15000);
+        await Task.Delay(1200);
+
+        await RightClick(withCtrl: false);
+        await Until(() => rightClicks == 1, 3000);
+        await Task.Delay(500);
+        await Press(escape);
+
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, MouseMenu = false });
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        await RightClick(withCtrl: true);
+        await Until(() => rightClicks == 2, 3000);
+        await Task.Delay(1500);
+        Expect(Title() != "Rewrite Wizard", "the menu opened although it is turned off");
+        await Press(escape);
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual });
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+    });
+
     await Check("One shortcut selects all the text and runs an action on it", async () =>
     {
         Stop();
@@ -611,6 +650,17 @@ async Task Press(params int[] keys)
     foreach (var key in keys.Reverse()) { Win32.SendKeys((key, true)); await Task.Delay(30); }
 }
 
+async Task RightClick(bool withCtrl)
+{
+    if (withCtrl) Win32.SendKeys((ctrl, false));
+    await Task.Delay(50);
+    Native.mouse_event(0x0008, 0, 0, 0, 0);
+    await Task.Delay(50);
+    Native.mouse_event(0x0010, 0, 0, 0, 0);
+    await Task.Delay(50);
+    if (withCtrl) Win32.SendKeys((ctrl, true));
+}
+
 string Title()
 {
     var title = new System.Text.StringBuilder(200);
@@ -686,5 +736,7 @@ internal static class Native
     public static extern int GetWindowText(nint window, System.Text.StringBuilder text, int size);
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     public static extern bool GetWindowRect(nint window, out Rect area);
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    public static extern void mouse_event(uint flags, uint x, uint y, uint data, nint extra);
     public struct Rect { public int Left, Top, Right, Bottom; }
 }

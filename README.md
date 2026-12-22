@@ -38,13 +38,14 @@ OpenAI decides which plans can be used in other apps, and its [help pages](https
 | Shortcut | What it does |
 |---|---|
 | Ctrl+Shift+Space | Opens the menu. Press a number, use the arrow keys, or type a request. |
+| Ctrl + right-click on selected text | Opens the same menu. You can turn this off in **Settings > General**. |
 | Ctrl+Shift+1 | Proofread |
 | Ctrl+Shift+2 | Rewrite |
 | Ctrl+Shift+3 | Friendly |
 | Ctrl+Shift+4 | Repeats the last action |
 | Ctrl+Shift+5 | Selects all the text, as Ctrl+A does, and proofreads it. You can choose another action. |
 
-Every shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wizard hat icon next to the clock.
+Every keyboard shortcut can be changed in **Settings > Actions**, where you can also give the other actions a shortcut, edit their instructions and add your own. To open the settings, double-click the wizard hat icon next to the clock.
 
 A preview marks what changed. Type a request such as "shorter" to change the result again, or turn off **Show changes** to edit it yourself. Press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
 

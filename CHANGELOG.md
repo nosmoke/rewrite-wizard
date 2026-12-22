@@ -2,6 +2,15 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.7.0
+
+The menu opens with the mouse too.
+
+### New
+
+- Select text, hold Ctrl and right-click it to open the Rewrite Wizard menu right there. A normal right-click still opens the app's own menu. In File Explorer and on the desktop, Ctrl + right-click works as before.
+- If one of your apps needs Ctrl + right-click for something else, turn this off under Settings > General.
+
 ## 0.6.0
 
 Replies, repeats, and a preview that shows your formatting.

@@ -29,6 +29,7 @@ public partial class App : Application
     private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private HwndSource _messages = null!;
     private HotkeyService _hotkeys = null!;
+    private MouseService _mouse = null!;
     private TrayIcon _tray = null!;
     private MenuWindow? _menu;
     private SettingsWindow? _settingsWindow;
@@ -80,6 +81,7 @@ public partial class App : Application
         _messages = new HwndSource(new HwndSourceParameters("RewriteWizard") { ParentWindow = -3, WindowStyle = 0 });
         MessageWindow = _messages.Handle;
         _hotkeys = new HotkeyService(_messages);
+        _mouse = new MouseService(() => Dispatcher.BeginInvoke(() => _ = OpenMenuAsync()));
         _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), Quit);
         _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
@@ -100,6 +102,7 @@ public partial class App : Application
     {
         _job?.Cancel();
         _hotkeys.Dispose();
+        _mouse.Dispose();
         _tray.Dispose();
         _messages.Dispose();
         Shutdown();
@@ -127,6 +130,7 @@ public partial class App : Application
         items.AddRange(Settings.Actions.Where(a => a.Enabled)
             .Select(a => (a.Name, a.Shortcut, (Action)(() => _ = RunFromShortcutAsync(a)))));
         var refused = _hotkeys.Register(items);
+        _mouse.Use(Settings.MouseMenu);
         if (announceRefused && refused.Count > 0)
             _tray.Notify(Tr("Some shortcuts are taken"), Tr("Another app uses: {0}. Choose others in Settings.", string.Join(", ", refused)));
     }

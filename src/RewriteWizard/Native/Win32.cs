@@ -28,6 +28,29 @@ internal static partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(out Point point);
 
+    public const int WH_MOUSE_LL = 14, WM_QUIT = 0x12, WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
+    public const uint GA_ROOT = 2;
+    public delegate nint HookProc(int code, nint message, nint data);
+    [StructLayout(LayoutKind.Sequential)] public struct Message { public nint Window; public uint Id; public nint WParam, LParam; public uint Time; public Point At; public uint Private; }
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowsHookExW", SetLastError = true)]
+    public static partial nint SetWindowsHookEx(int kind, HookProc callback, nint module, uint thread);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnhookWindowsHookEx(nint hook);
+    [LibraryImport("user32.dll")] public static partial nint CallNextHookEx(nint hook, int code, nint message, nint data);
+    [LibraryImport("user32.dll", EntryPoint = "GetMessageW")] public static partial int GetMessage(out Message message, nint window, uint first, uint last);
+    [LibraryImport("user32.dll", EntryPoint = "PeekMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool PeekMessage(out Message message, nint window, uint first, uint last, uint remove);
+    [LibraryImport("user32.dll", EntryPoint = "PostThreadMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool PostThreadMessage(uint thread, uint message, nint wParam, nint lParam);
+    [LibraryImport("user32.dll")] public static partial nint WindowFromPoint(Point point);
+    [LibraryImport("user32.dll")] public static partial nint GetAncestor(nint window, uint kind);
+    [LibraryImport("kernel32.dll")] public static partial uint GetCurrentThreadId();
+    [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16)] public static partial nint GetModuleHandle(string? name);
+
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool OpenClipboard(nint owner);
@@ -93,7 +116,6 @@ internal static partial class WindowTools
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool AttachThreadInput(uint from, uint to, [MarshalAs(UnmanagedType.Bool)] bool attach);
-    [LibraryImport("kernel32.dll")] private static partial uint GetCurrentThreadId();
 
     private const uint NoSize = 1, NoZOrder = 4, NoActivate = 0x10;
 
@@ -126,7 +148,7 @@ internal static partial class WindowTools
     {
         if (Win32.SetForegroundWindow(window) && Win32.GetForegroundWindow() == window) return;
         var other = Win32.GetWindowThreadProcessId(Win32.GetForegroundWindow(), out _);
-        var mine = GetCurrentThreadId();
+        var mine = Win32.GetCurrentThreadId();
         if (other == 0 || other == mine || !AttachThreadInput(mine, other, true)) return;
         try { Win32.SetForegroundWindow(window); }
         finally { AttachThreadInput(mine, other, false); }

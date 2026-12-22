@@ -19,6 +19,8 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 - **Different actions per app,** such as a professional tone in Outlook and AI prompt in a code editor.
 
+- **A real entry in the right-click menu,** app by app. Windows has no shared one for text, so Chrome and Edge would need a browser extension, and Word and Outlook an add-in. Ctrl + right-click covers most of this.
+
 ### Claude and ChatGPT
 
 - **Faster answers through Claude Code.** Look for a supported way to avoid starting it for each request.

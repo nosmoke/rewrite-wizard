@@ -119,6 +119,7 @@ public partial class SettingsWindow : Window
         Language2.Text = settings.Language2;
         StartWithWindows.IsChecked = settings.SetupDone ? Autostart.Enabled : true;
         KeepFormatting.IsChecked = settings.KeepFormatting;
+        MouseMenu.IsChecked = settings.MouseMenu;
         DailyCheck.IsChecked = settings.Updates == UpdateMode.AskDaily;
         Version.Text = Tr("You have version {0}.", UpdateService.CurrentVersion);
         Skip.Click += (_, _) => _skip?.Invoke();
@@ -495,6 +496,7 @@ public partial class SettingsWindow : Window
         _settings.Language1 = Language1.Text.Trim();
         _settings.Language2 = Language2.Text.Trim();
         _settings.KeepFormatting = KeepFormatting.IsChecked == true;
+        _settings.MouseMenu = MouseMenu.IsChecked == true;
         _settings.Theme = ChosenTheme;
         _settings.Updates = DailyCheck.IsChecked == true ? UpdateMode.AskDaily : UpdateMode.Manual;
         _settings.Actions = [.. _actions];
