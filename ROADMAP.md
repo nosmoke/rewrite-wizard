@@ -16,9 +16,9 @@ Version 1.0 is for when the app can be trusted with the owner's own text every d
 - **It works in the real apps.** Word, WhatsApp and Gmail, including the formatting. Word and WhatsApp have only been tested in stand-ins on the build machine.
 - **More everyday situations are tried out.** The owner adds them here as they come up.
 - **Real answers are tested before each release.** The tests use a stand-in for Claude and ChatGPT. Real ones need API keys stored in GitHub, and cost a little each time.
-- **Settings can move to another PC.** Save them to a file and open that file on the other PC.
+- **Settings can move to another PC.** Save your actions, shortcuts and other settings to a file and open that file on the other PC.
 
-A signed setup file, which removes the "unknown publisher" warning, is only needed if the app is shared with other people.
+A signed setup file is not needed for this, because 1.0 stays for the owner's own use.
 
 ## Later
 
@@ -43,7 +43,6 @@ A signed setup file, which removes the "unknown publisher" warning, is only need
 ### Setup and releases
 
 - **Signed setup file.** Removes the unknown publisher label. This costs money or needs the Microsoft Store.
-- **Move settings to another PC.** Export and import your actions and shortcuts.
 - **Test with the real Claude and ChatGPT before each release.** Needs API keys stored in GitHub, and costs a little per run.
 
 ## Decided against
