@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using RewriteWizard.Core;
 using RewriteWizard.Native;
 using RewriteWizard.Services;
@@ -23,6 +24,8 @@ public partial class SuggestionIcon : Window
     /// <summary>From the pointer to the bottom right corner of the icon, in pixels, while the mouse button is down.</summary>
     private Vector? _grip;
     private Point _start;
+    // Follows the pointer itself, because a window that moves along with it gets only some of its moves.
+    private readonly DispatcherTimer _follow = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) };
     private readonly Func<string, IconPlace?> _placeIn;
     private readonly Action<string, IconPlace?> _keepPlace;
 
@@ -44,10 +47,15 @@ public partial class SuggestionIcon : Window
             var area = WindowTools.AreaOf(new WindowInteropHelper(this).Handle);
             _start = Pointer();
             _grip = area.BottomRight - _start;
+            _follow.Start();
         };
-        Open.PreviewMouseMove += (_, e) => Drag(e);
+        _follow.Tick += (_, _) => Drag();
         Open.PreviewMouseLeftButtonUp += (_, e) => LetGo(e);
-        Open.LostMouseCapture += (_, _) => (_dragging, _grip) = (false, null);
+        Open.LostMouseCapture += (_, _) =>
+        {
+            _follow.Stop();
+            (_dragging, _grip) = (false, null);
+        };
         Closed += (_, _) => ClosePanel();
     }
 
@@ -57,9 +65,9 @@ public partial class SuggestionIcon : Window
         return new(point.X, point.Y);
     }
 
-    private void Drag(MouseEventArgs e)
+    private void Drag()
     {
-        if (_grip is not { } grip || e.LeftButton != MouseButtonState.Pressed) return;
+        if (_grip is not { } grip) return;
         var pointer = Pointer();
         if (!_dragging)
         {
@@ -70,11 +78,11 @@ public partial class SuggestionIcon : Window
         }
         var corner = pointer + grip;
         WindowTools.PlaceByCorner(this, (int)corner.X, (int)corner.Y);
-        e.Handled = true;
     }
 
     private void LetGo(MouseButtonEventArgs e)
     {
+        Drag();
         if (!_dragging) return;
         e.Handled = true; // No click.
         if (_view is { } view)
