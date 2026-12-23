@@ -30,7 +30,7 @@ jobs:
       - name: Publish app
         run: dotnet publish src/RewriteWizard -c Release -r win-x64 --self-contained -o publish
       - name: Desktop tests
-        env: { ONLY: "one-key|whole app shows|started again" }
+        env: { ONLY: "Suggestions|Capitals" }
         run: |
           dotnet build tests/RewriteWizard.DesktopTests -c Release
           dotnet run --project tests/RewriteWizard.DesktopTests -c Release --no-build -- publish/RewriteWizard.exe screenshots
@@ -46,7 +46,7 @@ jobs:
           $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
           $q = New-Object System.Drawing.Imaging.EncoderParameters 1
           $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
-          foreach ($f in Get-ChildItem screenshots/* -Include done*,settings-light-gen*,settings-light-4*,settings-light-5*,hebrew-gen*,hebrew-5*,failed*) {
+          foreach ($f in Get-ChildItem screenshots/* -Include suggest-small*,failed*) {
             $i = [System.Drawing.Image]::FromFile($f.FullName); $m = New-Object System.IO.MemoryStream
             $i.Save($m, $codec, $q); $b = [Convert]::ToBase64String($m.ToArray())
             for ($n = 0; $n -lt $b.Length; $n += 4000) { "IMG $($f.BaseName) " + $b.Substring($n, [Math]::Min(4000, $b.Length - $n)) }
