@@ -634,6 +634,9 @@ try
 
     await Check("Accept all puts every correction in its own place, also on a busy page", async () =>
     {
+        Stop();
+        store.Save(suggesting);
+        Start("--background");
         foreach (var query in new[] { "", "?busy", "?busy" })
         {
             await Open("chrome", "rich", query);
