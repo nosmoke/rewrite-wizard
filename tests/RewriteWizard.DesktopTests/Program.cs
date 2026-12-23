@@ -116,7 +116,7 @@ try
         Shot("menu");
         await Press('2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Expect(Text() == "Please fix this", "the text changed before it was accepted");
         Shot("preview");
         await Press(ctrl, enter);
@@ -128,7 +128,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         _ = Find(preview, "Changes");
         // The box for a follow-up request has the focus, so the user can just type.
@@ -143,7 +143,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         await Press('A');
         await Press(enter);
@@ -168,7 +168,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         await Press(escape);
         Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Hey team"), "the samples were not sent");
         Expect(!File.ReadAllText(Path.Combine(fake, "args.txt")).Contains("Hey team"), "the samples are on the command line");
@@ -203,7 +203,7 @@ try
         Select("שלום לכולם, הדוח יגיע מחר בבוקר", 0, 31);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("preview-hebrew");
         Expect(TextIsOnTheRight(), "the text is on the left");
         await Press(escape);
@@ -272,7 +272,7 @@ try
         Expect(Brightness() < 0.4, "the menu is light");
         await Press('2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("preview-dark");
         Expect(Brightness() < 0.4, "the preview is light");
         await Press(escape);
@@ -328,7 +328,7 @@ try
         Shot("hebrew-menu");
         await Press('2');
         await Until(() => Title() == "שכתוב", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("hebrew-preview");
         Expect(!TextIsOnTheRight(), "English text is on the right");
         await Press(ctrl, enter);
@@ -395,7 +395,7 @@ try
         Console.WriteLine("      the page holds: " + form.Invoke(() => web.Document!.Body!.InnerHtml));
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("formatted-changes");
         var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         ((TogglePattern)Find(preview, "ShowChanges").GetCurrentPattern(TogglePattern.Pattern)).Toggle();
@@ -686,7 +686,7 @@ try
         Shot("menu-reply");
         await Press('0');
         await Until(() => Title() == "Reply", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("reply");
         Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Draft a short reply"), "the reply was not asked for");
         await Press(ctrl, enter);
@@ -811,6 +811,15 @@ void Stop()
     if (running is { HasExited: false }) running.Kill(true);
     running?.WaitForExit();
     running = null;
+}
+
+// Waits for the answer in the preview, which takes longer the first time that Claude Code starts.
+async Task Answered()
+{
+    await Task.Delay(500);
+    var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+    await Until(() => Find(preview, "Copy").Current.IsEnabled, 20000);
+    await Task.Delay(500);
 }
 
 AutomationElement Find(AutomationElement window, string id) =>
