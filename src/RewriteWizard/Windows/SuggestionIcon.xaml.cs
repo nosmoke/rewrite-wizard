@@ -45,11 +45,11 @@ public partial class SuggestionIcon : Window
         Open.PreviewMouseLeftButtonDown += (_, _) =>
         {
             var area = WindowTools.AreaOf(new WindowInteropHelper(this).Handle);
-            _start = Pointer();
+            _start = Pressed();
             _grip = area.BottomRight - _start;
             _follow.Start();
         };
-        _follow.Tick += (_, _) => Drag();
+        _follow.Tick += (_, _) => Drag(Pointer());
         Open.PreviewMouseLeftButtonUp += (_, e) => LetGo(e);
         Open.LostMouseCapture += (_, _) =>
         {
@@ -65,10 +65,16 @@ public partial class SuggestionIcon : Window
         return new(point.X, point.Y);
     }
 
-    private void Drag()
+    /// <summary>Where the pointer was when the button went down or up. It can have moved on since.</summary>
+    private static Point Pressed()
+    {
+        var place = Win32.GetMessagePos();
+        return new((short)(place & 0xFFFF), (short)(place >> 16));
+    }
+
+    private void Drag(Point pointer)
     {
         if (_grip is not { } grip) return;
-        var pointer = Pointer();
         if (!_dragging)
         {
             // A hand that shakes a little still clicks.
@@ -82,7 +88,7 @@ public partial class SuggestionIcon : Window
 
     private void LetGo(MouseButtonEventArgs e)
     {
-        Drag();
+        Drag(Pressed());
         if (!_dragging) return;
         e.Handled = true; // No click.
         if (_view is { } view)
