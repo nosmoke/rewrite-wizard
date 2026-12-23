@@ -198,7 +198,7 @@ public sealed partial class LiveCheck
             var (start, end, text) = changes[i];
             var earliest = i > 0 ? changes[i - 1].To : 0;
             // Something that is only added or removed shows, and is replaced, together with the word next to it.
-            if (string.IsNullOrWhiteSpace(line[start..end]) || string.IsNullOrWhiteSpace(text))
+            if (string.IsNullOrWhiteSpace(line[start..end]) || !text.Any(char.IsLetterOrDigit))
             {
                 var left = start;
                 while (left > earliest && char.IsWhiteSpace(line[left - 1])) left--;

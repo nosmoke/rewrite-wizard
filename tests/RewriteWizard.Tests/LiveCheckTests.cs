@@ -24,6 +24,7 @@ public class LiveCheckTests
     [InlineData("really we agree", "We agree", "really we>We")]
     [InlineData("This bad English is.", "This is bad English.", "bad English is>is bad English")]
     [InlineData("i know where is it and i has a dog", "I know where it is and I have a dog", "i>I|is it>it is|i has>I have")]
+    [InlineData("see how it looks like", "see how it looks.", "looks like>looks.")]
     [InlineData("alot of work", "a lot of work", "alot>a lot")]
     [InlineData("שלום אני הולכת לבית ספר מחר", "שלום, אני הולכת לבית הספר מחר", "שלום>שלום,|ספר>הספר")]
     [InlineData("It's “fine” as it is", "It’s \"fine\" as it is", "")]
