@@ -14,3 +14,8 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | 0.5.0 | Checking for new versions failed, because GitHub limits requests per internet address on the address that the app used. | The installed app checks for new versions without the limited GitHub address |
 | 0.5.0 | A refused check for new versions was blamed on the internet connection. | A_refused_update_check_does_not_blame_the_internet_connection |
 | 0.6.0 | Text with a list or table lost its formatting when the other app left out the end tags of its items. | Formatting_stays_when_the_html_leaves_out_end_tags |
+| 0.9.0 | Suggestions while writing ignored double spaces. | Double_spaces_are_a_mistake |
+| 0.9.0 | A short line got no suggestions when a capital letter and a period changed every word of it. | A_short_line_gets_suggestions_even_when_every_word_changes |
+| 0.9.0 | A line of a single word was never checked. | A_single_word_is_checked_once_its_line_is_finished |
+| 0.9.0 | The request for suggestions asked only for clear mistakes, and never mentioned capital letters or spaces. | The_request_asks_for_capitals_punctuation_and_grammar |
+| 0.9.0 | The list said "No suggestions" for text that was not checked. | It_is_known_whether_a_text_was_checked |
