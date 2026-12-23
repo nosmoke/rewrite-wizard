@@ -55,7 +55,7 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
     ($args -join '|') | Set-Content "$PSScriptRoot\args.txt"
     $body = [regex]::Match($text, '(?s)<selected_text>\n(.*)\n</selected_text>').Groups[1].Value
     [IO.File]::WriteAllText("$PSScriptRoot\input.txt", $text)
-    $result = "+ $body"
+    $result = if ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
     $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
     if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
@@ -248,7 +248,7 @@ try
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(500);
         // Ctrl+Tab moves to the next page.
-        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
+        foreach (var page in new[] { "connection", "actions", "my-style", "suggestions", "appearance", "general", "whats-new", "about" })
         {
             Shot("settings-light-" + page);
             await Press(ctrl, 0x09);
@@ -279,7 +279,7 @@ try
         using var second = Process.Start(app);
         await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(700);
-        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
+        foreach (var page in new[] { "connection", "actions", "my-style", "suggestions", "appearance", "general", "whats-new", "about" })
         {
             Shot("settings-dark-" + page);
             Expect(Brightness() < 0.4, $"the {page} page is light");
@@ -298,7 +298,7 @@ try
         using (Process.Start(app)) await Until(() => Title() == "Rewrite Wizard settings", 10000);
         await Task.Delay(700);
         var settings = AutomationElement.FromHandle(Win32.GetForegroundWindow());
-        for (var i = 0; i < 4; i++) { await Press(ctrl, 0x09); await Task.Delay(300); }
+        for (var i = 0; i < 5; i++) { await Press(ctrl, 0x09); await Task.Delay(300); }
         var language = Find(settings, "AppLanguage");
         ((ExpandCollapsePattern)language.GetCurrentPattern(ExpandCollapsePattern.Pattern)).Expand();
         await Task.Delay(500);
@@ -314,7 +314,7 @@ try
         var area = settings.Current.BoundingRectangle;
         foreach (var choice in new[] { "UseKey", "UseCode", "UsePlan", "UseOpenAi" })
             Expect(Find(settings, choice).Current.BoundingRectangle.Left > area.Left + area.Width / 3, choice + " is on the left");
-        foreach (var page in new[] { "connection", "actions", "my-style", "appearance", "general", "whats-new", "about" })
+        foreach (var page in new[] { "connection", "actions", "my-style", "suggestions", "appearance", "general", "whats-new", "about" })
         {
             Shot("hebrew-" + page);
             await Press(ctrl, 0x09);
@@ -455,6 +455,147 @@ try
         await Task.Delay(4000);
     });
 
+    var page = Path.Combine(fake, "page.html");
+    File.WriteAllText(page, """
+        <!doctype html><title>Page</title><body style="font:16px sans-serif">
+        <textarea id=area rows=9 cols=70>Old words with a mistke.</textarea><br><input id=pass type=password size=60>
+        <div id=rich contenteditable style="border:1px solid;width:600px;height:140px"><div>Some <b>bold</b> words.</div></div>
+        <script>
+        const f = location.hash.slice(1); setTimeout(() => document.getElementById(f).focus(), 300);
+        if (f == 'rich') setInterval(() => document.title = document.getElementById(f).innerHTML, 100);
+        </script>
+        """);
+    var note = Path.Combine(fake, "note.txt");
+    var sent = Path.Combine(fake, "input.txt");
+    var browsers = new[]
+    {
+        ("chrome", @"C:\Program Files\Google\Chrome\Application\chrome.exe"), ("msedge", @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+    };
+
+    AutomationElement? Overlay(string title) => AutomationElement.RootElement.FindFirst(TreeScope.Children, new PropertyCondition(AutomationElement.NameProperty, title));
+    string IconText() => Overlay("Rewrite Wizard suggestions") is { } icon ? Find(icon, "Open").Current.Name : "";
+    string Written()
+    {
+        var text = ((TextPattern)AutomationElement.FocusedElement.GetCurrentPattern(TextPattern.Pattern)).DocumentRange.GetText(-1);
+        return text.ReplaceLineEndings("\n").Replace('\u00A0', ' ').Trim();
+    }
+    async Task ClickAt(AutomationElement element)
+    {
+        var area = element.Current.BoundingRectangle;
+        Cursor.Position = new Point((int)(area.Left + area.Width / 2), (int)(area.Top + area.Height / 2));
+        await Task.Delay(100);
+        Native.mouse_event(0x0002, 0, 0, 0, 0);
+        Native.mouse_event(0x0004, 0, 0, 0, 0);
+        await Task.Delay(500);
+    }
+    async Task Open(string program, string place)
+    {
+        // Each start gets its own profile, so that no earlier window takes over.
+        Process.Start(program == "notepad" ? new ProcessStartInfo("notepad.exe", $"\"{note}\"") : new ProcessStartInfo(browsers.First(b => b.Item1 == program).Item2,
+            $"--user-data-dir=\"{Path.Combine(fake, Path.GetRandomFileName())}\" --no-first-run --no-default-browser-check --disable-sync --window-position=20,20 --window-size=900,650 \"file:///{page.Replace('\\', '/')}#{place}\""));
+        await Task.Delay(6000);
+    }
+    void CloseAll(string program)
+    {
+        foreach (var process in Process.GetProcessesByName(program))
+            try { process.Kill(); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+    }
+    var suggesting = new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light, Suggestions = true };
+
+    foreach (var program in new[] { "chrome", "msedge", "notepad" })
+    {
+        await Check($"Suggestions appear while writing in {program}, and accepting one changes only that word", async () =>
+        {
+            Stop();
+            store.Save(suggesting);
+            Start("--background");
+            File.WriteAllText(note, "Old words with a mistke.");
+            File.Delete(sent);
+            await Open(program, "area");
+            try
+            {
+                await Until(() => IconText() == "Click to check this text", 8000);
+                Expect(!File.Exists(sent), "text that was already there was sent");
+                await Press(ctrl, 0x23); // End
+                await Press(enter);
+                Win32.SendText("New line with a mistke and mistke.");
+                await Until(() => IconText() == "2 suggestions", 15000);
+                Expect(!File.ReadAllText(sent).Contains("Old words"), "a paragraph that did not change was sent");
+                Shot($"suggest-{program}");
+                await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+                Shot($"suggest-{program}-list");
+                var list = Overlay("Suggestions") ?? throw new InvalidOperationException("the list did not open");
+                var accept = list.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake"));
+                Expect(accept.Count == 2, $"the list has {accept.Count} suggestions");
+                File.Delete(sent);
+                await ClickAt(accept[1]);
+                await Until(() => Written() == "Old words with a mistke.\nNew line with a mistke and mistake.", 5000);
+                await Until(() => IconText() == "1 suggestion", 5000);
+                await Task.Delay(3000);
+                Expect(!File.Exists(sent), "the corrected paragraph was sent again");
+                await ClickAt(Find(Overlay("Suggestions")!, "CheckAll"));
+                await Until(() => IconText() == "2 suggestions", 15000);
+                await Task.Delay(500); // The list grows, which moves its buttons.
+                await ClickAt(Find(Overlay("Suggestions")!, "All"));
+                await Until(() => Written() == "Old words with a mistake.\nNew line with a mistake and mistake.", 5000);
+                await Until(() => IconText() == "No suggestions", 5000);
+                Shot($"suggest-{program}-done");
+            }
+            finally
+            {
+                Shot($"suggest-{program}-end");
+                try { Console.WriteLine($"      the icon says: {IconText()}, the text is: {Written().Replace("\n", " / ")}"); }
+                finally { CloseAll(program); }
+            }
+            await Until(() => Overlay("Rewrite Wizard suggestions") is not { Current.IsOffscreen: false }, 5000);
+        });
+    }
+
+    await Check("Suggestions keep bold text on a web page", async () =>
+    {
+        await Open("chrome", "rich");
+        try
+        {
+            await Press(ctrl, 0x23);
+            await Press(enter);
+            Win32.SendText("New line with a mistke.");
+            await Until(() => IconText() == "1 suggestion", 15000);
+            await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+            await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake")));
+            await Until(() => Title().StartsWith("<div>Some <b>bold</b> words.</div><div>New line with a mistake.</div>"), 5000);
+        }
+        finally
+        {
+            Console.WriteLine("      the page now holds: " + Title());
+            CloseAll("chrome");
+        }
+    });
+
+    await Check("Passwords are never sent, and nothing is sent while suggestions are off", async () =>
+    {
+        File.Delete(sent);
+        await Open("chrome", "pass");
+        try
+        {
+            Win32.SendText("my secret words with a mistke");
+            await Task.Delay(6000);
+            Expect(IconText() == "" && !File.Exists(sent), "a password was read");
+        }
+        finally { CloseAll("chrome"); }
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual });
+        Start("--background");
+        await Open("notepad", "");
+        try
+        {
+            await Press(ctrl, 0x23);
+            Win32.SendText(" More words with a mistke.");
+            await Task.Delay(6000);
+            Expect(IconText() == "" && !File.Exists(sent), "text was read while suggestions are off");
+        }
+        finally { CloseAll("notepad"); }
+    });
+
     await Check("One shortcut selects all the text and runs an action on it", async () =>
     {
         Stop();
@@ -592,6 +733,8 @@ return failures == 0 ? 0 : 1;
 
 async Task Check(string name, Func<Task> run)
 {
+    // For repeating a few checks while working on them.
+    if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !name.Contains(only)) return;
     try
     {
         await run();

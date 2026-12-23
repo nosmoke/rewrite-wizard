@@ -49,6 +49,12 @@ Every keyboard shortcut can be changed in **Settings > Actions**, where you can 
 
 A preview marks what changed. Type a request such as "shorter" to change the result again, or turn off **Show changes** to edit it yourself. Press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
 
+### Suggestions while you write
+
+Turn this on under **Settings > Suggestions**, and choose where: Chrome, Edge or Notepad. A small icon then sits at the corner of the text box you write in. A few seconds after you pause, it shows how many corrections it suggests. Click it to accept or dismiss them.
+
+It is off at first, because what you write in those apps is then sent without you pressing anything, and every check counts toward your plan's limits or your API costs. Only paragraphs you write or change are sent. Password fields are skipped. Pages that draw their own text, such as Google Docs, may not work.
+
 ### Good to know
 
 - To answer a message, select it and choose **Reply** in the menu. The draft opens in a window, and the message stays as it was.
@@ -67,7 +73,7 @@ See the [roadmap](ROADMAP.md).
 
 ## Privacy
 
-- Text is sent only when you run an action, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text, except the samples you add under **Settings > My style**.
+- Text is sent only when you run an action, or in the apps you chose if you turned on suggestions, and only to the service you connected: Claude or ChatGPT. The app has no tracking and keeps no copy of your text, except the samples you add under **Settings > My style**.
 - API keys are kept in Windows Credential Manager. A ChatGPT sign-in is kept in an encrypted file that only your Windows account can open.
 - Your settings are in `%APPDATA%\Rewrite Wizard`.
 - Anthropic's or OpenAI's own terms cover what they receive. The app asks OpenAI not to store requests for later use. Some Claude models, Claude Opus 5.6 among them, keep requests for up to 30 days.

@@ -87,6 +87,18 @@ internal static partial class Win32
     [StructLayout(LayoutKind.Sequential)]
     private struct KeyData { public ushort Key, Scan; public uint Flags, Time; public nint Extra; public uint Pad1, Pad2; }
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetLastInputInfo(ref LastInput info);
+    [StructLayout(LayoutKind.Sequential)] private struct LastInput { public uint Size, Time; }
+
+    /// <summary>How long the keyboard and mouse have been still.</summary>
+    public static TimeSpan SinceLastInput()
+    {
+        var info = new LastInput { Size = 8 };
+        return GetLastInputInfo(ref info) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time)) : TimeSpan.Zero;
+    }
+
     public static string ClassName(nint window)
     {
         var name = new StringBuilder(256);
@@ -104,10 +116,55 @@ internal static partial class Win32
         }).ToArray();
         return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) == inputs.Length;
     }
+
+    /// <summary>Types text over the selection, whatever the keyboard layout is.</summary>
+    public static bool SendText(string text)
+    {
+        const uint up = 2, unicode = 4;
+        var inputs = text.SelectMany(c => new[] { unicode, unicode | up }.Select(flags => new Input { Type = 1, Key = new KeyData { Scan = c, Flags = flags } })).ToArray();
+        return SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) == inputs.Length;
+    }
 }
 
 internal static partial class WindowTools
 {
+    [LibraryImport("user32.dll")] private static partial uint GetDpiForWindow(nint window);
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint window, out Edges area);
+    [StructLayout(LayoutKind.Sequential)] private struct Edges { public int Left, Top, Right, Bottom; }
+
+    /// <summary>1 on a screen without scaling, and 1.5 at 150%.</summary>
+    public static double ScaleAt(nint window) => GetDpiForWindow(window) is > 0 and var dpi ? dpi / 96.0 : 1;
+
+    /// <summary>The place of a window on the screen, in pixels.</summary>
+    public static System.Windows.Rect AreaOf(nint window) => GetWindowRect(window, out var e) && e.Right > e.Left && e.Bottom > e.Top
+        ? new(e.Left, e.Top, e.Right - e.Left, e.Bottom - e.Top) : System.Windows.Rect.Empty;
+
+    /// <summary>Puts a shown window below a part of the screen, or else above it, or else with its bottom right corner at the given place.</summary>
+    public static void PlaceBeside(System.Windows.Window window, System.Windows.Rect part, int right, int bottom)
+    {
+        const int gap = 6;
+        window.UpdateLayout();
+        var height = AreaOf(new System.Windows.Interop.WindowInteropHelper(window).Handle).Height;
+        var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(right, bottom)).WorkingArea;
+        PlaceByCorner(window, right, part.Bottom + gap + height <= area.Bottom ? (int)(part.Bottom + gap + height)
+            : part.Top - gap - height >= area.Top ? (int)(part.Top - gap) : bottom);
+    }
+
+    /// <summary>Puts a shown window with its bottom right corner at a place in pixels, inside that screen and without activating it.</summary>
+    public static void PlaceByCorner(System.Windows.Window window, int right, int bottom)
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(right, bottom)).WorkingArea;
+        window.UpdateLayout();
+        var now = AreaOf(handle);
+        if (now.IsEmpty) return;
+        var x = Math.Max(area.Left, Math.Min(right, area.Right) - (int)now.Width);
+        var y = Math.Max(area.Top, Math.Min(bottom, area.Bottom) - (int)now.Height);
+        if ((int)now.Left != x || (int)now.Top != y) SetWindowPos(handle, 0, x, y, 0, 0, NoSize | NoZOrder | NoActivate);
+    }
+
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static partial nint GetWindowLongPtr(nint window, int index);
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static partial nint SetWindowLongPtr(nint window, int index, nint value);
     [LibraryImport("user32.dll")]
@@ -124,8 +181,8 @@ internal static partial class WindowTools
     /// <summary>Gives a borderless window the rounded corners and shadow of a Windows 11 menu. Windows 10 ignores it.</summary>
     public static void RoundCorners(nint window) => _ = DwmSetWindowAttribute(window, 33, 2, sizeof(int));
 
-    /// <summary>Lets the window be clicked without taking focus from the app the user is typing in.</summary>
-    public static void NeverActivate(nint window) => SetWindowLongPtr(window, -20, GetWindowLongPtr(window, -20) | 0x08000000);
+    /// <summary>Lets the window be clicked without taking focus from the app the user is typing in, and keeps it out of Alt+Tab.</summary>
+    public static void NeverActivate(nint window) => SetWindowLongPtr(window, -20, GetWindowLongPtr(window, -20) | 0x08000000 | 0x80);
 
     /// <summary>Puts a shown window next to the pointer, inside the screen the pointer is on.</summary>
     public static void PlaceAtPointer(System.Windows.Window window)

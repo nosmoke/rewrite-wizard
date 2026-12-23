@@ -30,6 +30,8 @@ public partial class App : Application
     private HwndSource _messages = null!;
     private HotkeyService _hotkeys = null!;
     private MouseService _mouse = null!;
+    private SuggestionService _suggestions = null!;
+    private SuggestionIcon? _suggestionIcon;
     private TrayIcon _tray = null!;
     private MenuWindow? _menu;
     private SettingsWindow? _settingsWindow;
@@ -82,9 +84,12 @@ public partial class App : Application
         MessageWindow = _messages.Handle;
         _hotkeys = new HotkeyService(_messages);
         _mouse = new MouseService(() => Dispatcher.BeginInvoke(() => _ = OpenMenuAsync()));
+        _suggestions = new SuggestionService((request, cancel) => CreateClient(Settings).CompleteAsync(request, null, cancel), text => LiveCheck.Request(Settings, text));
+        _suggestions.Changed += view => Dispatcher.BeginInvoke(() => ShowSuggestions(view));
         _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), Quit);
         _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
+        _suggestions.Use(Settings.Suggestions, Settings.SuggestIn);
 
         _updateTimer.Tick += async (_, _) =>
         {
@@ -103,6 +108,7 @@ public partial class App : Application
         _job?.Cancel();
         _hotkeys.Dispose();
         _mouse.Dispose();
+        _suggestions.Dispose();
         _tray.Dispose();
         _messages.Dispose();
         Shutdown();
@@ -314,6 +320,19 @@ public partial class App : Application
         UseLanguage();
         _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
+        // Made again in the new language when it is needed.
+        _suggestionIcon?.Close();
+        _suggestionIcon = null;
+        _suggestions.Use(Settings.Suggestions, Settings.SuggestIn);
+    }
+
+    private void ShowSuggestions(SuggestionView? view)
+    {
+        // One can still be on its way when the user turns this off.
+        if (!Settings.Suggestions) view = null;
+        if (view is null && _suggestionIcon is null) return;
+        _suggestionIcon ??= new SuggestionIcon(_suggestions, () => ShowSettingsPage(SettingsWindow.SuggestionsPage));
+        _suggestionIcon.Show(view);
     }
 
     private void UseLanguage()
