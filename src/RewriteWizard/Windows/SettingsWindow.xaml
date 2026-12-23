@@ -316,6 +316,31 @@
         </StackPanel></ScrollViewer>
       </TabItem>
 
+      <TabItem Header="Suggestions" Tag="&#xE82F;">
+        <ScrollViewer Style="{StaticResource Page}"><StackPanel>
+          <TextBlock Text="Suggestions" Style="{StaticResource PageTitle}"/>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="Suggest" Style="{StaticResource Switch}" AutomationProperties.Name="Suggest corrections while I write"><StackPanel>
+              <TextBlock Text="Suggest corrections while I write"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="An icon sits at the corner of the text box you write in. A few seconds after you pause, it shows how many suggestions there are. Click it to see them and accept the ones you like."/>
+            </StackPanel></CheckBox>
+          </Border>
+          <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource WizardAccent}"><StackPanel>
+            <DockPanel Margin="0,0,0,8">
+              <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" FontFamily="{StaticResource Symbols}" FontSize="16" Foreground="{DynamicResource WizardAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Text="Before you turn this on" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock TextWrapping="Wrap" Text="Privacy: what you write in the apps below is sent to Claude or ChatGPT when you pause, without you pressing anything. That includes private messages. Password fields are skipped."/>
+            <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" Text="Usage: every check counts toward the limits of your plan, or is charged to your API key. Only paragraphs you change are sent, but a day of writing can still add up."/>
+          </StackPanel></Border>
+          <TextBlock Text="Where to check" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}"><StackPanel>
+            <WrapPanel x:Name="SuggestIn"/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="In a browser, this covers text boxes on web pages, but not the address bar. Pages that draw their own text, such as Google Docs, may not work."/>
+          </StackPanel></Border>
+        </StackPanel></ScrollViewer>
+      </TabItem>
+
       <TabItem Header="Appearance" Tag="&#xE790;">
         <ScrollViewer Style="{StaticResource Page}"><StackPanel>
           <TextBlock Text="Appearance" Style="{StaticResource PageTitle}"/>

@@ -2,6 +2,16 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.8.0
+
+Suggestions while you write.
+
+### New
+
+- Rewrite Wizard can check your spelling, grammar and punctuation while you write in Chrome, Edge and Notepad. An icon at the corner of the text box shows how many suggestions there are. Click it to see each one, and accept or dismiss it.
+- This is off until you turn it on, under Settings > Suggestions. What you write in the apps you choose is then sent to Claude or ChatGPT when you pause, and every check counts toward your plan's limits or your API costs.
+- Only paragraphs you write or change are sent. Click the icon to check text that was already there. Password fields are skipped.
+
 ## 0.7.0
 
 The menu opens with the mouse too.

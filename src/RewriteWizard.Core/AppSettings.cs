@@ -48,6 +48,9 @@ public sealed class AppSettings
     public string WordsToAvoid { get; set; } = "";
     public bool ShowChanges { get; set; } = true;
     public bool KeepFormatting { get; set; } = true;
+    /// <summary>Checks text in the apps of <see cref="SuggestIn"/> while the user writes. Only ever turned on by the user.</summary>
+    public bool Suggestions { get; set; }
+    public List<string> SuggestIn { get; set; } = ["chrome", "msedge", "notepad"];
     /// <summary>Ctrl + right-click opens the menu.</summary>
     public bool MouseMenu { get; set; } = true;
     public ThemeChoice Theme { get; set; } = ThemeChoice.SameAsWindows;
@@ -102,6 +105,7 @@ public sealed class AppSettings
         WordsToAvoid ??= "";
         MenuShortcut ??= "";
         SkippedVersion ??= "";
+        SuggestIn ??= [];
         Actions ??= DefaultActions.Create();
         Actions.RemoveAll(a => a is null || string.IsNullOrWhiteSpace(a.Name) || string.IsNullOrWhiteSpace(a.Instruction));
         foreach (var action in Actions)

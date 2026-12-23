@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -14,8 +15,9 @@ namespace RewriteWizard.Windows;
 
 public partial class SettingsWindow : Window
 {
-    /// <summary>The position of the What's new page.</summary>
-    public const int WhatsNewPage = 5;
+    /// <summary>The positions of pages that open from elsewhere.</summary>
+    public const int WhatsNewPage = 6;
+    public const int SuggestionsPage = 3;
 
     private static (string Id, string Name)[] Models =>
     [
@@ -120,6 +122,13 @@ public partial class SettingsWindow : Window
         StartWithWindows.IsChecked = settings.SetupDone ? Autostart.Enabled : true;
         KeepFormatting.IsChecked = settings.KeepFormatting;
         MouseMenu.IsChecked = settings.MouseMenu;
+        Suggest.IsChecked = settings.Suggestions;
+        foreach (var (id, name) in SuggestionService.Apps)
+        {
+            var app = new CheckBox { Tag = id, Content = name, IsChecked = settings.SuggestIn.Contains(id), Margin = new(0, 2, 24, 2) };
+            AutomationProperties.SetAutomationId(app, "SuggestIn-" + id);
+            SuggestIn.Children.Add(app);
+        }
         DailyCheck.IsChecked = settings.Updates == UpdateMode.AskDaily;
         Version.Text = Tr("You have version {0}.", UpdateService.CurrentVersion);
         Skip.Click += (_, _) => _skip?.Invoke();
@@ -497,6 +506,8 @@ public partial class SettingsWindow : Window
         _settings.Language2 = Language2.Text.Trim();
         _settings.KeepFormatting = KeepFormatting.IsChecked == true;
         _settings.MouseMenu = MouseMenu.IsChecked == true;
+        _settings.Suggestions = Suggest.IsChecked == true;
+        _settings.SuggestIn = [.. SuggestIn.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag)];
         _settings.Theme = ChosenTheme;
         _settings.Updates = DailyCheck.IsChecked == true ? UpdateMode.AskDaily : UpdateMode.Manual;
         _settings.Actions = [.. _actions];
