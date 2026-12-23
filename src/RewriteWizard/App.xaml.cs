@@ -387,6 +387,8 @@ public partial class App : Application
         settings.SkippedVersion = Settings.SkippedVersion;
         settings.ShowChanges = Settings.ShowChanges;
         settings.SetupDone = true;
+        // The icon can have been moved while the settings were open.
+        settings.IconPlaces = Settings.IconPlaces;
         _store.Save(settings);
         Settings = settings;
         UseLanguage();
@@ -403,8 +405,16 @@ public partial class App : Application
         // One can still be on its way when the user turns this off.
         if (!Settings.Suggestions) view = null;
         if (view is null && _suggestionIcon is null) return;
-        _suggestionIcon ??= new SuggestionIcon(_suggestions, () => ShowSettingsPage(SettingsWindow.SuggestionsPage));
+        _suggestionIcon ??= new SuggestionIcon(_suggestions, () => ShowSettingsPage(SettingsWindow.SuggestionsPage), app => Settings.IconPlaces.GetValueOrDefault(app), KeepIconPlace);
         _suggestionIcon.Show(view);
+    }
+
+    /// <param name="place">Null puts the icon back in its usual corner.</param>
+    private void KeepIconPlace(string app, IconPlace? place)
+    {
+        if (place is null) Settings.IconPlaces.Remove(app);
+        else Settings.IconPlaces[app] = place;
+        _store.Save(Settings);
     }
 
     private void UseLanguage()

@@ -16,7 +16,8 @@ public partial class SuggestionPanel : Window
     private readonly SuggestionService _service;
     private IReadOnlyList<Suggestion>? _shown;
 
-    internal SuggestionPanel(SuggestionService service, Action openSettings)
+    /// <param name="putBack">Null when the icon is in its usual corner.</param>
+    internal SuggestionPanel(SuggestionService service, Action openSettings, Action? putBack)
     {
         InitializeComponent();
         UiLanguage.Apply(this);
@@ -27,6 +28,8 @@ public partial class SuggestionPanel : Window
             WindowTools.NeverActivate(handle);
             WindowTools.RoundCorners(handle);
         };
+        PutBack.Visibility = putBack is null ? Visibility.Collapsed : Visibility.Visible;
+        PutBack.Click += (_, _) => putBack?.Invoke();
         Settings.Click += (_, _) => openSettings();
         CheckAll.Click += (_, _) => _service.CheckAll();
         All.Click += (_, _) => _service.Accept([.. _shown ?? []]);

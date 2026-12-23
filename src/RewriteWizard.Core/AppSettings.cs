@@ -51,6 +51,8 @@ public sealed class AppSettings
     /// <summary>Checks text in the apps of <see cref="SuggestIn"/> while the user writes. Only ever turned on by the user.</summary>
     public bool Suggestions { get; set; }
     public List<string> SuggestIn { get; set; } = ["chrome", "msedge", "notepad"];
+    /// <summary>Where the user dragged the suggestions icon to, by the name of the program.</summary>
+    public Dictionary<string, IconPlace> IconPlaces { get; set; } = [];
     /// <summary>Shows a notice after an action that replaces text straight away.</summary>
     public bool ShowFixes { get; set; } = true;
     /// <summary>Ctrl + right-click opens the menu.</summary>
@@ -108,6 +110,7 @@ public sealed class AppSettings
         MenuShortcut ??= "";
         SkippedVersion ??= "";
         SuggestIn ??= [];
+        IconPlaces = (IconPlaces ?? []).Where(p => p.Value is not null).ToDictionary();
         Actions ??= DefaultActions.Create();
         Actions.RemoveAll(a => a is null || string.IsNullOrWhiteSpace(a.Name) || string.IsNullOrWhiteSpace(a.Instruction));
         foreach (var action in Actions)
