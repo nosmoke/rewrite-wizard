@@ -8,6 +8,18 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 - **Check formatting in real apps.** Try Word, Outlook, Gmail and Google Docs, and fix what doesn't come back right.
 - **ChatGPT Go.** OpenAI's newest page says that Go plans can be used in other apps, but other pages list only Plus and Pro. Check it on a real Go account. If it fails, try OpenAI's Codex command line tool, the way the app uses Claude Code.
 
+## Before 1.0
+
+Version 1.0 is for when the app can be trusted with the owner's own text every day. This list can still change.
+
+- **It never damages text.** A few weeks of normal use without a correction in the wrong place.
+- **It works in the real apps.** Word, WhatsApp and Gmail, including the formatting. Word and WhatsApp have only been tested in stand-ins on the build machine.
+- **More everyday situations are tried out.** The owner adds them here as they come up.
+- **Real answers are tested before each release.** The tests use a stand-in for Claude and ChatGPT. Real ones need API keys stored in GitHub, and cost a little each time.
+- **Settings can move to another PC.** Save them to a file and open that file on the other PC.
+
+A signed setup file, which removes the "unknown publisher" warning, is only needed if the app is shared with other people.
+
 ## Later
 
 ### Writing
