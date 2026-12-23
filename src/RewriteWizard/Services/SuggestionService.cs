@@ -15,7 +15,7 @@ internal sealed record SuggestionView(Rect Box, nint Window, IReadOnlyList<Sugge
 /// Follows the text box that the user writes in, through the same Windows feature that screen readers use, and asks for corrections when
 /// they pause. Works only in the apps that the user chose. Nothing that it reads is stored or logged.
 /// </summary>
-internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<string>> ask, Func<string, AiRequest> request) : IDisposable
+internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<string>> ask, Func<string, bool, AiRequest> request) : IDisposable
 {
     /// <summary>The apps to choose from, by the name of their program.</summary>
     public static (string Id, string Name)[] Apps => [("chrome", "Chrome"), ("msedge", "Edge"), ("notepad", Tr("Notepad"))];
@@ -143,7 +143,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             // A page can fill its empty text box a moment after the user goes there. What the user typed or pasted that quickly still counts.
             if (now - _entered < Settling && _wasEmpty && Win32.SinceLastInput() > now - _entered) _check.Enter(text);
         }
-        if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, stop);
+        if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, LiveCheck.IsOpen(text, next), stop);
         Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _check.WasChecked(text), _problem));
     }
 
@@ -153,14 +153,14 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         catch (ElementNotAvailableException) { return false; }
     }
 
-    private void Ask(string text, CancellationToken stop)
+    private void Ask(string text, bool open, CancellationToken stop)
     {
         _checking = true;
         _ = Task.Run(async () =>
         {
             string? reply = null, problem = null;
             var wait = Between;
-            try { reply = await ask(request(text), stop); }
+            try { reply = await ask(request(text, open), stop); }
             // A reached limit takes a while to pass.
             catch (AiException e) { (problem, wait) = (e.Message, TimeSpan.FromMinutes(e.Link is null ? 1 : 10)); }
             catch (OperationCanceledException) { }
@@ -168,7 +168,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             Do(() =>
             {
                 (_checking, _problem, _notBefore) = (false, problem, DateTime.UtcNow + wait);
-                if (reply is not null) _check.Learn(text, reply);
+                if (reply is not null) _check.Learn(text, reply, open);
             });
         }, CancellationToken.None);
     }
@@ -243,37 +243,46 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             return false;
         }
         range.Select();
-        Thread.Sleep(30);
+        // A busy web page selects the words only after a while. Typing before that would put the correction where the cursor still is.
+        if (!Within(1500, () => _pattern.GetSelection() is [var selected] && IsAt(_pattern, selected, suggestion))) return false;
         if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return false;
         var expected = _check.Accept(text, suggestion);
         (_text, _changed) = (expected, DateTime.UtcNow);
-        for (var waited = 0; waited < 1000 && !Shows(expected); waited += 25) Thread.Sleep(25);
-        return true;
+        // The places of the others are only right in the text that was expected.
+        return Within(4000, () => Read(_pattern) == expected);
     }
 
-    private bool Shows(string text)
+    private static bool Within(int milliseconds, Func<bool> done)
     {
-        try { return Read(_pattern!) == text; }
-        catch (Exception) { return false; } // Not yet.
+        for (var end = Environment.TickCount64 + milliseconds; Environment.TickCount64 < end; Thread.Sleep(25))
+        {
+            try
+            {
+                if (done()) return true;
+            }
+            catch (Exception) { } // The app is still busy.
+        }
+        return false;
+    }
+
+    /// <summary>Whether a range holds exactly the words that the suggestion replaces, in the right place.</summary>
+    private static bool IsAt(TextPattern pattern, TextPatternRange range, Suggestion suggestion)
+    {
+        if (Tidy(range.GetText(-1)) != suggestion.Old) return false;
+        var before = pattern.DocumentRange;
+        before.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
+        return before.GetText(-1).Length == suggestion.Start;
     }
 
     private static TextPatternRange? Find(TextPattern pattern, string text, Suggestion suggestion)
     {
         var all = pattern.DocumentRange;
-        bool IsRight(TextPatternRange? range)
-        {
-            if (range is null || Tidy(range.GetText(-1)) != suggestion.Old) return false;
-            var before = all.Clone();
-            before.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
-            return before.GetText(-1).Length == suggestion.Start;
-        }
-
         // The same words can be there several times.
         var rest = all.Clone();
         for (var at = text.IndexOf(suggestion.Old, StringComparison.Ordinal); at >= 0 && at <= suggestion.Start; at = text.IndexOf(suggestion.Old, at + suggestion.Old.Length, StringComparison.Ordinal))
         {
             if (rest.FindText(suggestion.Old, false, false) is not { } found) break;
-            if (IsRight(found)) return found;
+            if (IsAt(pattern, found, suggestion)) return found;
             rest.MoveEndpointByRange(TextPatternRangeEndpoint.Start, found, TextPatternRangeEndpoint.End);
         }
 
@@ -282,6 +291,6 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         counted.Move(TextUnit.Character, text[..suggestion.Start].Replace("\r\n", "\n").Length);
         counted.MoveEndpointByRange(TextPatternRangeEndpoint.End, counted, TextPatternRangeEndpoint.Start);
         counted.MoveEndpointByUnit(TextPatternRangeEndpoint.End, TextUnit.Character, suggestion.Old.Length);
-        return IsRight(counted) ? counted : null;
+        return IsAt(pattern, counted, suggestion) ? counted : null;
     }
 }

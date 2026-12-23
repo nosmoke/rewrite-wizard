@@ -2,6 +2,17 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.9.1
+
+Suggestions go in the right place, and short lines get better ones.
+
+### Fixed
+
+- "Accept all" could put a correction in the wrong place on a busy web page. Rewrite Wizard now checks that the right words are selected before it changes anything, and otherwise leaves your text alone.
+- A line that was checked while you were still typing it is now checked again when you go on to the next line. Before, it could keep a small "i" or a missing period.
+- Rewrite Wizard now makes sure by itself that a line starts with a capital letter, because the answers sometimes left that out.
+- Claude and ChatGPT think a little longer for suggestions, and get clearer instructions for short, broken sentences such as "me not understand".
+
 ## 0.9.0
 
 See and undo one-key fixes.

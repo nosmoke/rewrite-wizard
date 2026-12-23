@@ -1,6 +1,7 @@
 namespace RewriteWizard.Core;
 
-public sealed record AiRequest(string Model, string System, string User, bool Quick);
+/// <param name="Careful">Thinks a little longer, for work that a quick look gets only partly right.</param>
+public sealed record AiRequest(string Model, string System, string User, bool Quick, bool Careful = false);
 
 /// <summary>A change that the user asks for after seeing a result.</summary>
 /// <param name="Previous">The result to change. It has stand-ins for formatting when <paramref name="Formatted"/> is true.</param>

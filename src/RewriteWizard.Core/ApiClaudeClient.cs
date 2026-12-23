@@ -56,7 +56,7 @@ public sealed class ApiClaudeClient(string apiKey, string? baseUrl = null) : IAi
             System = request.System,
             Messages = [new BetaUserMessageParam { Content = request.User }],
             // Short edits need little thinking, and the user is waiting for them.
-            OutputConfig = new BetaOutputConfig { Effort = Effort.Low },
+            OutputConfig = new BetaOutputConfig { Effort = request.Careful ? Effort.Medium : Effort.Low },
         };
         // Lets a second model answer when a safety check wrongly declines. Haiku does not offer this.
         return request.Model.Contains("haiku", StringComparison.OrdinalIgnoreCase)

@@ -19,22 +19,30 @@ public sealed partial class LiveCheck
         "Proofread the text like a careful editor, and correct every mistake, also the small ones: spelling, grammar, word order, missing or "
         + "wrong punctuation, capital letters, and doubled or missing spaces. Each line is a paragraph of its own. A sentence starts with a "
         + "capital letter, in languages that have them, and ends with a period, a question mark or an exclamation mark, in casual "
-        + "messages too. Titles, greetings, names, sign-offs and list items need no period. Where a sentence "
-        + "is broken, repair it with as few changes as possible, also when that means moving, adding or replacing words. Leave what "
-        + "is already correct exactly as it is, and keep the meaning, the tone, names, links and code. The user may still be writing, so if the last line stops in the "
-        + "middle of a sentence, correct what is there, but don't complete it or end it. Keep every line break, so that the result has "
-        + "exactly as many lines as the text. Write in the same language as the original text. If there are no mistakes, return the "
-        + "text unchanged.";
+        + "messages and in lines of one or two words too. Only titles, greetings, names, sign-offs and list items need no end mark. Where a sentence is broken, repair it "
+        + "with as few changes as possible, also when that means moving, adding or replacing words. Every line has to be correct on its "
+        + "own, however short it is, so look at each one again before you answer. Leave what is already correct exactly as it is, and "
+        + "keep the meaning, the tone, names, links and code. Keep every line break, so that the result has exactly as many lines as "
+        + "the text. Write in the same language as the original text. If there are no mistakes, return the text unchanged.\n\n"
+        + "Examples:\n\"i dont knwo where is it\" becomes \"I don't know where it is.\"\n\"me want go home\" becomes \"I want to go "
+        + "home.\"\n\"she dont likes it\" becomes \"She doesn't like it.\"\n\"what now\" becomes \"What now?\"\n\"yes that are fine\" becomes "
+        + "\"Yes, that is fine.\"";
+
+    private const string StillWriting =
+        "\n\nThe user may still be typing the last line. If it breaks off where more words have to follow, as in \"I wanted to\", correct "
+        + "the words that are there, and add no words and no period. Otherwise treat it like every other line.";
 
     // For each paragraph, what was found in it. An empty list means that it is fine, or was there before the user began.
     private readonly Dictionary<string, List<Suggestion>> _known = [];
     private readonly Queue<string> _order = [];
     private readonly HashSet<string> _old = [];
     private readonly HashSet<string> _alone = [];
+    // Checked while the user could still be typing them, and not seen as whole sentences then. They get another check when they are finished.
+    private readonly HashSet<string> _open = [];
     private readonly HashSet<(string, string)> _dismissed = [];
 
-    public static AiRequest Request(AppSettings settings, string text) =>
-        PromptBuilder.Build(settings, new WritingAction { Id = "live-check", Name = "Live check", Instruction = Instruction, Model = ModelChoice.Quick }, text);
+    public static AiRequest Request(AppSettings settings, string text, bool open = false) =>
+        PromptBuilder.Build(settings, new WritingAction { Id = "live-check", Name = "Live check", Instruction = Instruction + (open ? StillWriting : ""), Model = ModelChoice.Quick }, text) with { Careful = true };
 
     /// <summary>The user went to a text box. What is already in it is only checked when they change it, or ask for it.</summary>
     public void Enter(string text)
@@ -66,21 +74,28 @@ public sealed partial class LiveCheck
         return send.Count == 0 ? null : string.Join("\n", send);
     }
 
+    /// <summary>Whether the last line of what <see cref="Next"/> returned is the one that the user may still be typing.</summary>
+    public static bool IsOpen(string text, string sent) =>
+        Lines(text).LastOrDefault() is { Finished: false, Text: { } last } && sent.Split('\n')[^1] == last;
+
     public bool Waiting(string text) => Lines(text).Any(l => _old.Contains(l.Text) && !_known.ContainsKey(l.Text) && IsText(l.Text, l.Finished));
 
     /// <summary>Whether something in the text was checked, and nothing that the user wrote still waits for it.</summary>
     public bool WasChecked(string text) => Next(text) is null && Lines(text).Any(l => _known.ContainsKey(l.Text));
 
-    private bool NeedsCheck(string line, bool finished) => !_old.Contains(line) && !_known.ContainsKey(line) && IsText(line, finished);
+    private bool NeedsCheck(string line, bool finished) => 
+        !_old.Contains(line) && (!_known.ContainsKey(line) || (finished && _open.Contains(line))) && IsText(line, finished);
 
     /// <summary>A number or a link is not worth a request, and neither is a single word that the user may still be typing.</summary>
     private static bool IsText(string line, bool finished) => line.Length <= MaxCharacters && Word().Count(line) >= (finished ? 1 : 2);
 
     /// <summary>Takes in the corrected version of what <see cref="Next"/> returned.</summary>
-    public void Learn(string sent, string reply)
+    /// <param name="open">What <see cref="IsOpen"/> said about it.</param>
+    public void Learn(string sent, string reply, bool open = false)
     {
         var lines = sent.Split('\n');
-        var now = reply.Trim().ReplaceLineEndings("\n").Split('\n');
+        // Any other control character would be a key press in the user's app.
+        var now = reply.Trim().ReplaceLineEndings("\n").Split('\n').Select(l => string.Concat(l.Select(c => char.IsControl(c) ? ' ' : c))).ToArray();
         if (lines.Length == 1) now = [string.Join(" ", now)];
         if (now.Length != lines.Length)
         {
@@ -88,15 +103,31 @@ public sealed partial class LiveCheck
             _alone.UnionWith(lines);
             return;
         }
-        for (var i = 0; i < lines.Length; i++) Remember(lines[i], Find(lines[i], Spaces().Replace(now[i].Trim(), " ")));
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var corrected = Capitalize(Spaces().Replace(now[i].Trim(), " "));
+            Remember(lines[i], Find(lines[i], corrected), open && i == lines.Length - 1 && !HasEnd(corrected));
+        }
     }
 
-    private void Remember(string line, List<Suggestion> suggestions)
+    /// <summary>The answers don't always start a line with a capital letter, and that needs no AI.</summary>
+    private static string Capitalize(string line) => SmallStart().Replace(line, m => m.Value.ToUpperInvariant());
+
+    private static bool HasEnd(string line) => line.TrimEnd(' ', '"', '”', '\'', '’', ')') is [.., '.' or '!' or '?' or '…' or ':' or ';' or ','];
+
+    private void Remember(string line, List<Suggestion> suggestions, bool open)
     {
         _alone.Remove(line);
+        if (open) _open.Add(line);
+        else _open.Remove(line);
         if (_known.TryAdd(line, suggestions)) _order.Enqueue(line);
         else _known[line] = suggestions;
-        while (_order.Count > Remembered) _known.Remove(_order.Dequeue());
+        while (_order.Count > Remembered)
+        {
+            var oldest = _order.Dequeue();
+            _known.Remove(oldest);
+            _open.Remove(oldest);
+        }
     }
 
     /// <summary>The suggestions for the text as it is now, with places in the whole text.</summary>
@@ -112,8 +143,10 @@ public sealed partial class LiveCheck
         var (start, line, _) = Lines(text).Last(l => l.Start <= accepted.Start);
         var at = accepted.Start - start;
         var difference = accepted.New.Length - accepted.Old.Length;
-        Remember(line[..at] + accepted.New + line[(at + accepted.Old.Length)..],
-            [.. _known.GetValueOrDefault(line, []).Where(s => s.Start != at).Select(s => s.Start > at ? s with { Start = s.Start + difference } : s)]);
+        var now = line[..at] + accepted.New + line[(at + accepted.Old.Length)..];
+        Remember(now,
+            [.. _known.GetValueOrDefault(line, []).Where(s => s.Start != at).Select(s => s.Start > at ? s with { Start = s.Start + difference } : s)],
+            _open.Contains(line) && !HasEnd(now));
         return changed;
     }
 
@@ -243,6 +276,10 @@ public sealed partial class LiveCheck
 
     [GeneratedRegex(@"(?<![\w/.@:-])\p{L}[\p{L}\p{M}'’׳״-]*(?![\w/@:])")]
     private static partial Regex Word();
+
+    // Latin, Greek, Cyrillic and Armenian letters. Lines of code stay as they are, and so do names such as iPhone.
+    [GeneratedRegex(@"^(?!.*(?:[{}=<>;]|\(\)))[\p{Ll}-[\u0590-\uFFFF]](?=[\p{Ll}'’]*(?:[\s,.!?:…]|$))")]
+    private static partial Regex SmallStart();
 
     [GeneratedRegex("[ \u00A0]{2,}")]
     private static partial Regex Spaces();
