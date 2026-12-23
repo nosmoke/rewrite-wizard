@@ -694,8 +694,8 @@ try
                 await Task.Delay(3000);
                 await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
                 Shot("suggest-" + program);
-                await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake")));
-                await Until(() => Written().EndsWith("\nNew line with a mistake."), 5000);
+                await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: Check")));
+                await Until(() => Written().StartsWith("Check this out and see how it looks like\n"), 5000);
                 await ClickAt(Find(Overlay("Suggestions")!, "All"));
                 await Until(() => Written() == "Check this out and see how it looks.\nWhere I am is not a good place so please help me with this stupid thing, yeah?\nNew line with a mistake.", 20000);
                 await Until(() => IconText() == "Checked, no suggestions", 8000);
