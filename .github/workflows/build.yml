@@ -37,7 +37,7 @@ jobs:
       - name: Log
         if: always()
         shell: pwsh
-        run: Get-Content $env:TEMP/sug.txt
+        run: Get-Content -ErrorAction Ignore $env:TEMP/sug.txt
       - name: TEMPORARY screenshots in the log
         if: always()
         shell: pwsh
