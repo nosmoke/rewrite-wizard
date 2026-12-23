@@ -322,7 +322,7 @@
           <Border Style="{StaticResource Card}">
             <CheckBox x:Name="Suggest" Style="{StaticResource Switch}" AutomationProperties.Name="Suggest corrections while I write"><StackPanel>
               <TextBlock Text="Suggest corrections while I write"/>
-              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="An icon sits at the corner of the text box you write in. A few seconds after you pause, it shows how many suggestions there are. Click it to see them and accept the ones you like."/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="An icon sits at the corner of the text box you write in. A few seconds after you pause, it shows how many suggestions there are. Click it to see them and accept the ones you like. You can drag it to another place."/>
             </StackPanel></CheckBox>
           </Border>
           <Border Style="{StaticResource Card}" BorderBrush="{DynamicResource WizardAccent}"><StackPanel>

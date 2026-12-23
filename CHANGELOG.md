@@ -2,6 +2,15 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.11.0
+
+Move the suggestions icon.
+
+### New
+
+- Drag the suggestions icon to another place when it is in your way, also outside the text box. Rewrite Wizard remembers the place for each app.
+- To undo that, click the icon and choose "Put the icon back in its corner".
+
 ## 0.10.0
 
 Suggestions in Word and WhatsApp.
