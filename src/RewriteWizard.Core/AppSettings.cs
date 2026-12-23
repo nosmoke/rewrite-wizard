@@ -48,6 +48,8 @@ public sealed class AppSettings
     public string WordsToAvoid { get; set; } = "";
     public bool ShowChanges { get; set; } = true;
     public bool KeepFormatting { get; set; } = true;
+    /// <summary>Ctrl + right-click opens the menu.</summary>
+    public bool MouseMenu { get; set; } = true;
     public ThemeChoice Theme { get; set; } = ThemeChoice.SameAsWindows;
     public UpdateMode Updates { get; set; } = UpdateMode.AskDaily;
     public DateTimeOffset? LastUpdateCheck { get; set; }

@@ -353,6 +353,13 @@
               <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Turn this off if replaced text looks wrong in an app you use."/>
             </StackPanel></CheckBox>
           </Border>
+          <TextBlock Text="Mouse" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="MouseMenu" Style="{StaticResource Switch}" AutomationProperties.Name="Open the menu with Ctrl + right-click"><StackPanel>
+              <TextBlock Text="Open the menu with Ctrl + right-click"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Select text first. Turn this off if an app you use needs Ctrl + right-click for something else."/>
+            </StackPanel></CheckBox>
+          </Border>
           <TextBlock Text="Startup" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}">
             <CheckBox x:Name="StartWithWindows" Style="{StaticResource Switch}" Content="Start when I sign in to Windows"/>
