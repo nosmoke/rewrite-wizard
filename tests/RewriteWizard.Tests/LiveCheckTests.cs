@@ -22,6 +22,8 @@ public class LiveCheckTests
     [InlineData("shop is open", "The shop is open", "shop>The shop")]
     [InlineData("I will go shop today", "I will go to the shop today", "go>go to the")]
     [InlineData("really we agree", "We agree", "really we>We")]
+    [InlineData("This bad English is.", "This is bad English.", "bad English is>is bad English")]
+    [InlineData("i know where is it and i has a dog", "I know where it is and I have a dog", "i>I|is it>it is|i has>I have")]
     [InlineData("alot of work", "a lot of work", "alot>a lot")]
     [InlineData("שלום אני הולכת לבית ספר מחר", "שלום, אני הולכת לבית הספר מחר", "שלום>שלום,|ספר>הספר")]
     [InlineData("It's “fine” as it is", "It’s \"fine\" as it is", "")]
@@ -81,6 +83,60 @@ public class LiveCheckTests
         Assert.Equal(["mistke", "are", "mistke"], found.Select(s => text.Substring(s.Start, s.Old.Length)));
         check.CheckAll();
         Assert.Equal("An old paragraph.", check.Next(text));
+    }
+
+    [Theory]
+    [InlineData("I'm  not sure yet what to do here", "I'm not sure yet what to do here.", "I'm  not>I'm not|here>here.")]
+    [InlineData("one  space   too many.", "one  space   too many.", "one  space>one space|too>too")]
+    [InlineData("  An indent and one space.", "An indent and one space.", "")]
+    public void Double_spaces_are_a_mistake(string line, string reply, string expected)
+    {
+        var check = new LiveCheck();
+        check.Learn(line, reply);
+        var fixedLine = line;
+        foreach (var s in check.For(line).Reverse()) fixedLine = fixedLine[..s.Start] + s.New + fixedLine[(s.Start + s.Old.Length)..];
+        Assert.Equal(expected.Length > 0, check.For(line).Count > 0);
+        Assert.DoesNotContain("  ", fixedLine.TrimStart());
+        if (!reply.Contains("  ") && expected.Length > 0) Assert.Equal(expected, string.Join("|", check.For(line).Select(s => s.Old + ">" + s.New)));
+    }
+
+    [Theory]
+    [InlineData("hello", "Hello.", "hello>Hello.")]
+    [InlineData("testing 123", "Testing 123.", "testing>Testing|123>123.")]
+    [InlineData("helo wrld", "Hello, world!", "helo wrld>Hello, world!")]
+    [InlineData("what is it", "What is it?", "what>What|it>it?")]
+    [InlineData("what is the time", "I can't see a clock from here.", "")]
+    public void A_short_line_gets_suggestions_even_when_every_word_changes(string line, string corrected, string expected) =>
+        Assert.Equal(expected, string.Join("|", LiveCheck.Find(line, corrected).Select(s => s.Old + ">" + s.New)));
+
+    [Fact]
+    public void A_single_word_is_checked_once_its_line_is_finished()
+    {
+        Assert.Null(new LiveCheck().Next("hel"));
+        Assert.Equal("hello", new LiveCheck().Next("hello\n"));
+        Assert.Equal("hello\nhow are you", new LiveCheck().Next("hello\r\nhow are you"));
+        Assert.Null(new LiveCheck().Next("https://example.com\n4580 1234\n"));
+    }
+
+    [Fact]
+    public void It_is_known_whether_a_text_was_checked()
+    {
+        var check = new LiveCheck();
+        const string text = "This one is fine.\nhello\n";
+        Assert.False(check.WasChecked(""));
+        Assert.False(check.WasChecked(text));
+        check.Learn("This one is fine.", "This one is fine.");
+        Assert.False(check.WasChecked(text));
+        check.Learn("hello", "hello");
+        Assert.True(check.WasChecked(text));
+        Assert.False(check.WasChecked(text + "A new line."));
+    }
+
+    [Fact]
+    public void The_request_asks_for_capitals_punctuation_and_grammar()
+    {
+        var request = LiveCheck.Request(new AppSettings().Normalize(), "some text").User;
+        foreach (var kind in new[] { "spelling", "grammar", "word order", "punctuation", "capital letters", "spaces" }) Assert.Contains(kind, request);
     }
 
     [Fact]

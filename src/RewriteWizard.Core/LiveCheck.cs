@@ -16,10 +16,15 @@ public sealed partial class LiveCheck
     private const int Remembered = 500;
 
     private const string Instruction =
-        "Correct clear mistakes in spelling, grammar and punctuation. Change nothing else: keep the wording, the tone, names, links and "
-        + "code as they are. The user may still be writing, so leave an unfinished last sentence unfinished. Keep every line break, so "
-        + "that the result has exactly as many lines as the text. Write in the same language as the original text. If there are no "
-        + "mistakes, return the text unchanged.";
+        "Proofread the text like a careful editor, and correct every mistake, also the small ones: spelling, grammar, word order, missing or "
+        + "wrong punctuation, capital letters, and doubled or missing spaces. Each line is a paragraph of its own. A sentence starts with a "
+        + "capital letter, in languages that have them, and ends with a period, a question mark or an exclamation mark, in casual "
+        + "messages too. Titles, greetings, names, sign-offs and list items need no period. Where a sentence "
+        + "is broken, repair it with as few changes as possible, also when that means moving, adding or replacing words. Leave what "
+        + "is already correct exactly as it is, and keep the meaning, the tone, names, links and code. The user may still be writing, so if the last line stops in the "
+        + "middle of a sentence, correct what is there, but don't complete it or end it. Keep every line break, so that the result has "
+        + "exactly as many lines as the text. Write in the same language as the original text. If there are no mistakes, return the "
+        + "text unchanged.";
 
     // For each paragraph, what was found in it. An empty list means that it is fine, or was there before the user began.
     private readonly Dictionary<string, List<Suggestion>> _known = [];
@@ -35,7 +40,7 @@ public sealed partial class LiveCheck
     public void Enter(string text)
     {
         _old.Clear();
-        foreach (var (_, line) in Lines(text)) _old.Add(line);
+        foreach (var (_, line, _) in Lines(text)) _old.Add(line);
     }
 
     /// <summary>The user asked to check everything in the box.</summary>
@@ -46,9 +51,9 @@ public sealed partial class LiveCheck
     {
         var send = new List<string>();
         var size = 0;
-        foreach (var (_, line) in Lines(text))
+        foreach (var (_, line, finished) in Lines(text))
         {
-            if (!NeedsCheck(line) || send.Contains(line)) continue;
+            if (!NeedsCheck(line, finished) || send.Contains(line)) continue;
             if (_alone.Contains(line))
             {
                 if (send.Count == 0) return line;
@@ -61,12 +66,15 @@ public sealed partial class LiveCheck
         return send.Count == 0 ? null : string.Join("\n", send);
     }
 
-    public bool Waiting(string text) => Lines(text).Any(l => _old.Contains(l.Text) && !_known.ContainsKey(l.Text) && IsText(l.Text));
+    public bool Waiting(string text) => Lines(text).Any(l => _old.Contains(l.Text) && !_known.ContainsKey(l.Text) && IsText(l.Text, l.Finished));
 
-    private bool NeedsCheck(string line) => !_old.Contains(line) && !_known.ContainsKey(line) && IsText(line);
+    /// <summary>Whether something in the text was checked, and nothing that the user wrote still waits for it.</summary>
+    public bool WasChecked(string text) => Next(text) is null && Lines(text).Any(l => _known.ContainsKey(l.Text));
 
-    /// <summary>A single word, a number or a link is not worth a request.</summary>
-    private static bool IsText(string line) => line.Length <= MaxCharacters && Word().Count(line) >= 2;
+    private bool NeedsCheck(string line, bool finished) => !_old.Contains(line) && !_known.ContainsKey(line) && IsText(line, finished);
+
+    /// <summary>A number or a link is not worth a request, and neither is a single word that the user may still be typing.</summary>
+    private static bool IsText(string line, bool finished) => line.Length <= MaxCharacters && Word().Count(line) >= (finished ? 1 : 2);
 
     /// <summary>Takes in the corrected version of what <see cref="Next"/> returned.</summary>
     public void Learn(string sent, string reply)
@@ -80,7 +88,7 @@ public sealed partial class LiveCheck
             _alone.UnionWith(lines);
             return;
         }
-        for (var i = 0; i < lines.Length; i++) Remember(lines[i], Find(lines[i], now[i]));
+        for (var i = 0; i < lines.Length; i++) Remember(lines[i], Find(lines[i], Spaces().Replace(now[i].Trim(), " ")));
     }
 
     private void Remember(string line, List<Suggestion> suggestions)
@@ -101,7 +109,7 @@ public sealed partial class LiveCheck
     public string Accept(string text, Suggestion accepted)
     {
         var changed = text[..accepted.Start] + accepted.New + text[(accepted.Start + accepted.Old.Length)..];
-        var (start, line) = Lines(text).Last(l => l.Start <= accepted.Start);
+        var (start, line, _) = Lines(text).Last(l => l.Start <= accepted.Start);
         var at = accepted.Start - start;
         var difference = accepted.New.Length - accepted.Old.Length;
         Remember(line[..at] + accepted.New + line[(at + accepted.Old.Length)..],
@@ -109,13 +117,14 @@ public sealed partial class LiveCheck
         return changed;
     }
 
-    private static IEnumerable<(int Start, string Text)> Lines(string text)
+    /// <summary>Finished says that the user went on to the next line.</summary>
+    private static IEnumerable<(int Start, string Text, bool Finished)> Lines(string text)
     {
         var start = 0;
         for (var i = 0; i <= text.Length; i++)
         {
             if (i < text.Length && text[i] is not ('\n' or '\r' or '\v' or '\u2028')) continue;
-            if (i > start) yield return (start, text[start..i]);
+            if (i > start) yield return (start, text[start..i], i < text.Length);
             start = i + 1;
         }
     }
@@ -123,7 +132,9 @@ public sealed partial class LiveCheck
     /// <summary>Turns the differences between a paragraph and its corrected version into suggestions.</summary>
     public static List<Suggestion> Find(string line, string corrected)
     {
-        if (TextDiff.Compare(line, corrected.Trim()) is not { } parts) return [];
+        corrected = corrected.Trim();
+        // In a short line, a capital letter and a period can already change every word.
+        if (TextDiff.Compare(line, corrected, evenIfDifferent: IsClose(line.Trim(), corrected)) is not { } parts) return [];
         // Places where something changes: from, to, and what comes there. Changes with only a space or a comma between them are one.
         var changes = new List<(int From, int To, string New)>();
         var at = line.Length - line.TrimStart().Length;
@@ -144,6 +155,8 @@ public sealed partial class LiveCheck
             changes[^1] = change;
             between = "";
         }
+
+        JoinMoves(line, changes);
 
         var result = new List<Suggestion>();
         for (var i = 0; i < changes.Count; i++)
@@ -187,10 +200,50 @@ public sealed partial class LiveCheck
         return result;
     }
 
-    /// <summary>Curly or straight quotes and special spaces are a matter of taste.</summary>
+    /// <summary>A word that moved is one change, because accepting only half of it would leave it there twice, or not at all.</summary>
+    private static void JoinMoves(string line, List<(int From, int To, string New)> changes)
+    {
+        const int farthest = 80;
+        HashSet<string> Words(string text) => [.. Word().Matches(text.ToLowerInvariant()).Select(m => m.Value)];
+        for (var i = 0; i < changes.Count; i++)
+        {
+            for (var j = changes.Count - 1; j > i; j--)
+            {
+                var (one, other) = (changes[i], changes[j]);
+                if (other.To - one.From > farthest) continue;
+                HashSet<string> goneHere = Words(line[one.From..one.To]), newHere = Words(one.New), goneThere = Words(line[other.From..other.To]), newThere = Words(other.New);
+                if (!goneHere.Except(newHere).Intersect(newThere.Except(goneThere)).Any() && !newHere.Except(goneHere).Intersect(goneThere.Except(newThere)).Any()) continue;
+                var text = one.New;
+                for (var k = i + 1; k <= j; k++) text += line[changes[k - 1].To..changes[k].From] + changes[k].New;
+                changes[i] = (one.From, other.To, text);
+                changes.RemoveRange(i + 1, j - i);
+                j = changes.Count;
+            }
+        }
+    }
+
+    /// <summary>Whether at most half of the letters differ, apart from capitals. Only for short lines.</summary>
+    private static bool IsClose(string one, string other)
+    {
+        if (Math.Max(one.Length, other.Length) > 200) return false;
+        (one, other) = (one.ToLowerInvariant(), other.ToLowerInvariant());
+        var steps = Enumerable.Range(0, other.Length + 1).ToArray();
+        for (var i = 1; i <= one.Length; i++)
+        {
+            var before = steps[0]++;
+            for (var j = 1; j <= other.Length; j++)
+                (before, steps[j]) = (steps[j], Math.Min(before + (one[i - 1] == other[j - 1] ? 0 : 1), Math.Min(steps[j], steps[j - 1]) + 1));
+        }
+        return steps[^1] * 2 <= Math.Max(one.Length, other.Length);
+    }
+
+    /// <summary>Curly or straight quotes and special spaces are a matter of taste. The number of spaces is not.</summary>
     private static string Plain(string text) =>
-        Regex.Replace(text.Replace('’', '\'').Replace('‘', '\'').Replace('“', '"').Replace('”', '"').Replace('׳', '\'').Replace('״', '"').Replace('–', '-').Replace('—', '-'), @"\s+", " ");
+        Regex.Replace(text.Replace('’', '\'').Replace('‘', '\'').Replace('“', '"').Replace('”', '"').Replace('׳', '\'').Replace('״', '"').Replace('–', '-').Replace('—', '-'), @"\s", " ");
 
     [GeneratedRegex(@"(?<![\w/.@:-])\p{L}[\p{L}\p{M}'’׳״-]*(?![\w/@:])")]
     private static partial Regex Word();
+
+    [GeneratedRegex("[ \u00A0]{2,}")]
+    private static partial Regex Spaces();
 }

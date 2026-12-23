@@ -12,6 +12,13 @@ See and undo one-key fixes.
 - Right-click the wizard hat icon next to the clock and choose "Last change" to look at the last change later, and to copy the original text.
 - You can turn the notice off under Settings > General.
 
+### Fixed
+
+- Proofread now also repairs broken sentences and wrong word order, as in "This bad English is." It still leaves correct sentences alone. If you changed the Proofread instruction yourself, yours stays.
+- Suggestions while you write now also cover small mistakes: capital letters, missing punctuation and double spaces.
+- Short lines, and lines of a single word, get suggestions too.
+- The list says "Checked, no suggestions" only when your text was really checked, and "Not checked yet" before that.
+
 ## 0.8.0
 
 Suggestions while you write.

@@ -13,13 +13,14 @@ public static partial class TextDiff
     private const int MostChanges = 3000;
 
     /// <summary>Returns null when the texts have too little in common, as after a translation.</summary>
-    public static IReadOnlyList<DiffPart>? Compare(string before, string after)
+    /// <param name="evenIfDifferent">Compares them anyway.</param>
+    public static IReadOnlyList<DiffPart>? Compare(string before, string after, bool evenIfDifferent = false)
     {
         if (Steps(before, after) is not { } steps) return null;
         var parts = Tidy(steps);
         int Letters(DiffKind kind) => parts.Where(p => p.Kind == kind).Sum(p => p.Text.Count(char.IsLetterOrDigit));
         int same = 2 * Letters(DiffKind.Same), all = same + Letters(DiffKind.Added) + Letters(DiffKind.Removed);
-        return all > 0 && same < 0.3 * all ? null : parts;
+        return !evenIfDifferent && all > 0 && same < 0.3 * all ? null : parts;
     }
 
     /// <summary>How many places changed. Null when the texts have too little in common.</summary>
