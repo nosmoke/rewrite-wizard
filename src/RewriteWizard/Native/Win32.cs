@@ -129,6 +129,17 @@ internal static partial class WindowTools
     public static System.Windows.Rect AreaOf(nint window) => GetWindowRect(window, out var e) && e.Right > e.Left && e.Bottom > e.Top
         ? new(e.Left, e.Top, e.Right - e.Left, e.Bottom - e.Top) : System.Windows.Rect.Empty;
 
+    /// <summary>Puts a shown window below a part of the screen, or else above it, or else with its bottom right corner at the given place.</summary>
+    public static void PlaceBeside(System.Windows.Window window, System.Windows.Rect part, int right, int bottom)
+    {
+        const int gap = 6;
+        window.UpdateLayout();
+        var height = AreaOf(new System.Windows.Interop.WindowInteropHelper(window).Handle).Height;
+        var area = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(right, bottom)).WorkingArea;
+        PlaceByCorner(window, right, part.Bottom + gap + height <= area.Bottom ? (int)(part.Bottom + gap + height)
+            : part.Top - gap - height >= area.Top ? (int)(part.Top - gap) : bottom);
+    }
+
     /// <summary>Puts a shown window with its bottom right corner at a place in pixels, inside that screen and without activating it.</summary>
     public static void PlaceByCorner(System.Windows.Window window, int right, int bottom)
     {

@@ -34,7 +34,7 @@ public partial class SuggestionPanel : Window
 
     internal static string CountText(int count) => count == 1 ? Tr("1 suggestion") : Tr("{0} suggestions", count);
 
-    /// <param name="right">The bottom right corner of the icon, which the list opens above.</param>
+    /// <param name="right">The bottom right corner of the icon, for when the list has no room beside the text box.</param>
     internal void Show(SuggestionView view, int right, int bottom)
     {
         static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
@@ -51,7 +51,8 @@ public partial class SuggestionPanel : Window
             Rows.Children.Clear();
             foreach (var suggestion in view.Items) Rows.Children.Add(Row(suggestion));
         }
-        WindowTools.PlaceByCorner(this, right, bottom - (int)(46 * WindowTools.ScaleAt(view.Window)));
+        // Beside the text box, so that the text stays in view.
+        WindowTools.PlaceBeside(this, view.Box, right, bottom - (int)(46 * WindowTools.ScaleAt(view.Window)));
         Opacity = 1;
     }
 

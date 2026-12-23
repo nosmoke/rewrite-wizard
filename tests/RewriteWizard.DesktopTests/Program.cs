@@ -516,6 +516,7 @@ try
             {
                 await Until(() => IconText() == "Click to check this text", 8000);
                 Expect(!File.Exists(sent), "text that was already there was sent");
+                Console.WriteLine($"      id {string.Join(".", AutomationElement.FocusedElement.GetRuntimeId())}");
                 await Press(ctrl, 0x23); // End
                 await Press(enter);
                 Win32.SendText("New line with a mistke and mistke.");
@@ -542,8 +543,9 @@ try
             }
             finally
             {
-                Console.WriteLine($"      the icon says: {IconText()}");
-                CloseAll(program);
+                Shot($"suggest-{program}-end");
+                try { Console.WriteLine($"      the icon says: {IconText()}, the text is: {Written().Replace("\n", " / ")}, id {string.Join(".", AutomationElement.FocusedElement.GetRuntimeId())}"); }
+                finally { CloseAll(program); }
             }
             await Until(() => Overlay("Rewrite Wizard suggestions") is not { Current.IsOffscreen: false }, 5000);
         });
@@ -731,6 +733,8 @@ return failures == 0 ? 0 : 1;
 
 async Task Check(string name, Func<Task> run)
 {
+    // For repeating a few checks while working on them.
+    if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !name.Contains(only)) return;
     try
     {
         await run();
