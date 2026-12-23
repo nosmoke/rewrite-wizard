@@ -18,4 +18,5 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | 0.9.0 | A short line got no suggestions when a capital letter and a period changed every word of it. | A_short_line_gets_suggestions_even_when_every_word_changes |
 | 0.9.0 | A line of a single word was never checked. | A_single_word_is_checked_once_its_line_is_finished |
 | 0.9.0 | The request for suggestions asked only for clear mistakes, and never mentioned capital letters or spaces. | The_request_asks_for_capitals_punctuation_and_grammar |
+| 0.9.0 | Proofread left sentences with a wrong word order as they were, because it was told to keep the wording. | Proofread_also_repairs_broken_sentences_after_an_update |
 | 0.9.0 | The list said "No suggestions" for text that was not checked. | It_is_known_whether_a_text_was_checked |

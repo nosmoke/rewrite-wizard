@@ -22,6 +22,8 @@ public class LiveCheckTests
     [InlineData("shop is open", "The shop is open", "shop>The shop")]
     [InlineData("I will go shop today", "I will go to the shop today", "go>go to the")]
     [InlineData("really we agree", "We agree", "really we>We")]
+    [InlineData("This bad English is.", "This is bad English.", "bad English is>is bad English")]
+    [InlineData("i know where is it and i has a dog", "I know where it is and I have a dog", "i>I|is it>it is|i has>I have")]
     [InlineData("alot of work", "a lot of work", "alot>a lot")]
     [InlineData("שלום אני הולכת לבית ספר מחר", "שלום, אני הולכת לבית הספר מחר", "שלום>שלום,|ספר>הספר")]
     [InlineData("It's “fine” as it is", "It’s \"fine\" as it is", "")]
@@ -134,7 +136,7 @@ public class LiveCheckTests
     public void The_request_asks_for_capitals_punctuation_and_grammar()
     {
         var request = LiveCheck.Request(new AppSettings().Normalize(), "some text").User;
-        foreach (var kind in new[] { "spelling", "grammar", "punctuation", "capital letters", "spaces" }) Assert.Contains(kind, request);
+        foreach (var kind in new[] { "spelling", "grammar", "word order", "punctuation", "capital letters", "spaces" }) Assert.Contains(kind, request);
     }
 
     [Fact]

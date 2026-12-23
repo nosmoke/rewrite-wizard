@@ -16,11 +16,12 @@ public sealed partial class LiveCheck
     private const int Remembered = 500;
 
     private const string Instruction =
-        "Proofread the text like a careful editor, and correct every mistake, also the small ones: spelling, grammar, missing or wrong "
-        + "punctuation, capital letters, and doubled or missing spaces. Each line is a paragraph of its own. A sentence starts with a "
+        "Proofread the text like a careful editor, and correct every mistake, also the small ones: spelling, grammar, word order, missing or "
+        + "wrong punctuation, capital letters, and doubled or missing spaces. Each line is a paragraph of its own. A sentence starts with a "
         + "capital letter, in languages that have them, and ends with a period, a question mark or an exclamation mark, in casual "
-        + "messages too. Titles, greetings, names, sign-offs and list items need no period. Beyond the mistakes, change nothing: keep "
-        + "the wording, the tone, names, links and code as they are. The user may still be writing, so if the last line stops in the "
+        + "messages too. Titles, greetings, names, sign-offs and list items need no period. Where a sentence "
+        + "is broken, repair it with as few changes as possible, also when that means moving, adding or replacing words. Leave what "
+        + "is already correct exactly as it is, and keep the meaning, the tone, names, links and code. The user may still be writing, so if the last line stops in the "
         + "middle of a sentence, correct what is there, but don't complete it or end it. Keep every line break, so that the result has "
         + "exactly as many lines as the text. Write in the same language as the original text. If there are no mistakes, return the "
         + "text unchanged.";
@@ -155,6 +156,8 @@ public sealed partial class LiveCheck
             between = "";
         }
 
+        JoinMoves(line, changes);
+
         var result = new List<Suggestion>();
         for (var i = 0; i < changes.Count; i++)
         {
@@ -195,6 +198,28 @@ public sealed partial class LiveCheck
             result.Add(new(start, old, text));
         }
         return result;
+    }
+
+    /// <summary>A word that moved is one change, because accepting only half of it would leave it there twice, or not at all.</summary>
+    private static void JoinMoves(string line, List<(int From, int To, string New)> changes)
+    {
+        const int farthest = 80;
+        HashSet<string> Words(string text) => [.. Word().Matches(text.ToLowerInvariant()).Select(m => m.Value)];
+        for (var i = 0; i < changes.Count; i++)
+        {
+            for (var j = changes.Count - 1; j > i; j--)
+            {
+                var (one, other) = (changes[i], changes[j]);
+                if (other.To - one.From > farthest) continue;
+                HashSet<string> goneHere = Words(line[one.From..one.To]), newHere = Words(one.New), goneThere = Words(line[other.From..other.To]), newThere = Words(other.New);
+                if (!goneHere.Except(newHere).Intersect(newThere.Except(goneThere)).Any() && !newHere.Except(goneHere).Intersect(goneThere.Except(newThere)).Any()) continue;
+                var text = one.New;
+                for (var k = i + 1; k <= j; k++) text += line[changes[k - 1].To..changes[k].From] + changes[k].New;
+                changes[i] = (one.From, other.To, text);
+                changes.RemoveRange(i + 1, j - i);
+                j = changes.Count;
+            }
+        }
     }
 
     /// <summary>Whether at most half of the letters differ, apart from capitals. Only for short lines.</summary>
