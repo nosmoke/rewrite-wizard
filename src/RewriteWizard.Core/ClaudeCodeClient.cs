@@ -78,7 +78,7 @@ public sealed partial class ClaudeCodeClient(string executable, string workFolde
         };
         foreach (var argument in new[]
         {
-            "-p", "--output-format", "json", "--model", request.Model, "--effort", "low",
+            "-p", "--output-format", "json", "--model", request.Model, "--effort", request.Careful ? "medium" : "low",
             "--system-prompt-file", systemFile, "--tools", "", "--safe-mode", "--strict-mcp-config",
             "--no-session-persistence",
         }) info.ArgumentList.Add(argument);

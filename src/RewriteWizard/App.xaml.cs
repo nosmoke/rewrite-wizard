@@ -90,7 +90,7 @@ public partial class App : Application
         MessageWindow = _messages.Handle;
         _hotkeys = new HotkeyService(_messages);
         _mouse = new MouseService(() => Dispatcher.BeginInvoke(() => _ = OpenMenuAsync()));
-        _suggestions = new SuggestionService((request, cancel) => CreateClient(Settings).CompleteAsync(request, null, cancel), text => LiveCheck.Request(Settings, text));
+        _suggestions = new SuggestionService((request, cancel) => CreateClient(Settings).CompleteAsync(request, null, cancel), (text, open) => LiveCheck.Request(Settings, text, open));
         _suggestions.Changed += view => Dispatcher.BeginInvoke(() => ShowSuggestions(view));
         _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), ShowLastChange, Quit);
         _tray.ShowMenu();

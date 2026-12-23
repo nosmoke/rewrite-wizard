@@ -20,3 +20,6 @@ Each bug gets a test that would have caught it, so that it can't come back unnot
 | 0.9.0 | The request for suggestions asked only for clear mistakes, and never mentioned capital letters or spaces. | The_request_asks_for_capitals_punctuation_and_grammar |
 | 0.9.0 | Proofread left sentences with a wrong word order as they were, because it was told to keep the wording. | Proofread_also_repairs_broken_sentences_after_an_update |
 | 0.9.0 | The list said "No suggestions" for text that was not checked. | It_is_known_whether_a_text_was_checked |
+| 0.10.0 | A line that was checked while the user was still typing it kept that first result, with its small "i" and without a period. | A_line_that_was_checked_while_typing_is_checked_again_once_it_is_finished |
+| 0.10.0 | Some lines got their spelling fixed, but still started with a small letter. | A_line_starts_with_a_capital_even_when_the_answer_does_not |
+| 0.10.0 | Short broken sentences were left alone, because every request allowed the last line to stay unfinished. | Only_a_line_that_is_still_being_typed_may_stay_unfinished |

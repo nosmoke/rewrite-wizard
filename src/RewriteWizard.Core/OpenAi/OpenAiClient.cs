@@ -66,7 +66,7 @@ public sealed class OpenAiClient : IAiClient
             ["stream"] = true,
         };
         // Short edits need little thinking, and the user is waiting for them.
-        if (thinkLess) body["reasoning"] = new { effort = "low" };
+        if (thinkLess) body["reasoning"] = new { effort = request.Careful ? "medium" : "low" };
         message.Content = JsonContent.Create(body);
         return await Http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancel);
     }
