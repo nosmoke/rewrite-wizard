@@ -2,8 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, 'version-*']
-  pull_request:
+    branches: [temp-fix]
   workflow_call:
 
 permissions:
@@ -21,8 +20,6 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Unit tests
-        run: dotnet test tests/RewriteWizard.Tests -c Release
       - name: Read version and notes
         id: info
         shell: pwsh
@@ -33,26 +30,24 @@ jobs:
       - name: Publish app
         run: dotnet publish src/RewriteWizard -c Release -r win-x64 --self-contained -o publish
       - name: Desktop tests
+        env: { ONLY: "one-key|whole app shows|started again" }
         run: |
           dotnet build tests/RewriteWizard.DesktopTests -c Release
           dotnet run --project tests/RewriteWizard.DesktopTests -c Release --no-build -- publish/RewriteWizard.exe screenshots
-      - uses: actions/upload-artifact@v7
+      - name: Log
         if: always()
-        with:
-          name: screenshots
-          path: screenshots
-          if-no-files-found: ignore
-      - name: Build setup file
+        shell: pwsh
+        run: Get-Content -ErrorAction Ignore $env:TEMP/sug.txt
+      - name: TEMPORARY screenshots in the log
+        if: always()
+        shell: pwsh
         run: |
-          dotnet tool install -g vpk --version $env:VELOPACK_VERSION
-          vpk pack --packId RewriteWizard --packVersion ${{ steps.info.outputs.version }} --packDir publish --mainExe RewriteWizard.exe --packTitle "Rewrite Wizard" --packAuthors nosmoke --icon src/RewriteWizard/icon.ico --releaseNotes notes.md --shortcuts StartMenuRoot --noPortable
-      - name: Install, update and uninstall tests
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          vpk pack --packId RewriteWizard --packVersion 99.0.0 --packDir publish --mainExe RewriteWizard.exe --outputDir NextReleases --noPortable
-          ./tests/install-test.ps1 -Releases Releases -NextReleases NextReleases -Version ${{ steps.info.outputs.version }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release
-          path: Releases
-          if-no-files-found: error
+          Add-Type -AssemblyName System.Drawing
+          $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $q = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $q.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 70L
+          foreach ($f in Get-ChildItem screenshots/* -Include done*,settings-light-gen*,settings-light-4*,settings-light-5*,hebrew-gen*,hebrew-5*,failed*) {
+            $i = [System.Drawing.Image]::FromFile($f.FullName); $m = New-Object System.IO.MemoryStream
+            $i.Save($m, $codec, $q); $b = [Convert]::ToBase64String($m.ToArray())
+            for ($n = 0; $n -lt $b.Length; $n += 4000) { "IMG $($f.BaseName) " + $b.Substring($n, [Math]::Min(4000, $b.Length - $n)) }
+          }

@@ -784,7 +784,7 @@ return failures == 0 ? 0 : 1;
 async Task Check(string name, Func<Task> run)
 {
     // For repeating a few checks while working on them.
-    if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !name.Contains(only)) return;
+    if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !only.Split((char)124).Any(name.Contains)) return;
     try
     {
         await run();
