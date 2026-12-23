@@ -62,7 +62,7 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
         $body.Replace('trying to', 'Trying to').Replace('to do here', 'to do here.').Replace('this is a mistake oh dear', 'This is a mistake, oh dear.').Replace('what is it', 'What is it?').Replace('hello', 'Hello.').Replace('testing 123', 'Testing 123.')
     } elseif ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
     if ($body.Contains('loook')) { $result = $body.Replace('i cant loook', $(if ($text.Contains('still be typing')) { "i can't look" } else { "I can't look." })) }
-    if ($body.Contains('gooood')) { $result = $body.Replace('check this', 'Check this').Replace('looks like', 'looks.').Replace('gooood plac', 'good place').Replace('stupi thing yeah', 'stupid thing, yeah') }
+    if ($body.Contains('gooood')) { $result = $body.Replace('check this', 'Check this').Replace('looks like', 'looks.').Replace('gooood plac', 'good place').Replace('stupi thing yeah', 'stupid thing, yeah').Replace('mistke', 'mistake') }
     $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
     if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
@@ -694,7 +694,7 @@ try
                 await Task.Delay(3000);
                 await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
                 Shot("suggest-" + program);
-                await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake.")));
+                await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake")));
                 await Until(() => Written().EndsWith("\nNew line with a mistake."), 5000);
                 await ClickAt(Find(Overlay("Suggestions")!, "All"));
                 await Until(() => Written() == "Check this out and see how it looks.\nWhere I am is not a good place so please help me with this stupid thing, yeah?\nNew line with a mistake.", 20000);
