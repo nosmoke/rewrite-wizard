@@ -110,6 +110,34 @@ public partial class ResultWindow : Window
         });
     }
 
+    /// <summary>Shows a change that is already in the user's text.</summary>
+    /// <param name="undo">Null when it can no longer be undone.</param>
+    internal ResultWindow(string title, string original, string originalText, Answer result, Action? undo)
+        : this(title, original, (_, _, _) => throw new NotSupportedException(), result,
+            undo is null ? Tr("This is already in your text. You have typed since, so copy the original if you want it back.") : Tr("This is already in your text."), showChanges: true)
+    {
+        Ask.Visibility = Retry.Visibility = Replace.Visibility = Visibility.Collapsed;
+        Replace.IsEnabled = false; // Also turns off Ctrl+Enter.
+        Text.IsReadOnly = Rich.IsReadOnly = true;
+        ShowChanges.ToolTip = null;
+        CopyOriginal.Visibility = Visibility.Visible;
+        CopyOriginal.Click += async (_, _) =>
+        {
+            try
+            {
+                await ClipboardAccess.WriteTextAsync(new(originalText), temporary: false);
+                ShowNote(Tr("Copied."));
+            }
+            catch (InvalidOperationException e) { ShowNote(e.Message); }
+        };
+        Undo.Visibility = undo is null ? Visibility.Collapsed : Visibility.Visible;
+        Undo.Click += (_, _) =>
+        {
+            Close();
+            undo?.Invoke();
+        };
+    }
+
     public void ShowAgain(string note)
     {
         Show();

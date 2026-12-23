@@ -378,6 +378,13 @@
               <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Turn this off if replaced text looks wrong in an app you use."/>
             </StackPanel></CheckBox>
           </Border>
+          <TextBlock Text="After a one-key fix" Style="{StaticResource Heading}"/>
+          <Border Style="{StaticResource Card}">
+            <CheckBox x:Name="ShowFixes" Style="{StaticResource Switch}" AutomationProperties.Name="Show what changed"><StackPanel>
+              <TextBlock Text="Show what changed"/>
+              <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="A small notice appears for a few seconds, with buttons to see the changes and to undo them. It goes away when you type."/>
+            </StackPanel></CheckBox>
+          </Border>
           <TextBlock Text="Mouse" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}">
             <CheckBox x:Name="MouseMenu" Style="{StaticResource Switch}" AutomationProperties.Name="Open the menu with Ctrl + right-click"><StackPanel>

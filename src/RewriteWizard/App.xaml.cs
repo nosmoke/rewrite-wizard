@@ -39,6 +39,12 @@ public partial class App : Application
     private bool _capturing;
     /// <summary>For repeating it. Only kept until the app closes, because a request can hold the user's own words.</summary>
     private WritingAction? _lastAction;
+    /// <summary>What was last replaced, to look at or undo. Only kept until the app closes.</summary>
+    private LastChange? _lastChange;
+    private DoneWindow? _done;
+    private ResultWindow? _lastWindow;
+
+    private sealed record LastChange(string Name, string Original, string OriginalText, Answer Result, nint Window, KeyWatch Keys);
 
     internal static nint MessageWindow { get; set; }
     internal AppSettings Settings { get; private set; } = new();
@@ -86,7 +92,7 @@ public partial class App : Application
         _mouse = new MouseService(() => Dispatcher.BeginInvoke(() => _ = OpenMenuAsync()));
         _suggestions = new SuggestionService((request, cancel) => CreateClient(Settings).CompleteAsync(request, null, cancel), text => LiveCheck.Request(Settings, text));
         _suggestions.Changed += view => Dispatcher.BeginInvoke(() => ShowSuggestions(view));
-        _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), Quit);
+        _tray = new TrayIcon(ShowSettings, () => _ = CheckFromTrayAsync(), () => ShowSettingsPage(SettingsWindow.WhatsNewPage), ShowLastChange, Quit);
         _tray.ShowMenu();
         ResumeHotkeys(announceRefused: true);
         _suggestions.Use(Settings.Suggestions, Settings.SuggestIn);
@@ -248,8 +254,14 @@ public partial class App : Application
         {
             var result = await AskAsync(action, selection, null, null, job.Token);
             busy.Close();
-            if (!await SelectionService.PasteAsync(selection.Window, result))
-                ShowResult(action, selection, result, Tr("You moved to another window, so nothing was replaced."));
+            _done?.Close();
+            KeyWatch.Forget();
+            if (await SelectionService.PasteAsync(selection.Window, result))
+            {
+                Remember(action, selection, result);
+                if (Settings.ShowFixes) ShowDone();
+            }
+            else ShowResult(action, selection, result, Tr("You moved to another window, so nothing was replaced."));
         }
         catch (OperationCanceledException) { }
         catch (AiException e) { _tray.Notify(Tr("{0} did not work", action.Name), e.Link is null ? e.Message : e.Message + " " + Tr("Click here to manage usage."), e.Link); }
@@ -277,14 +289,74 @@ public partial class App : Application
             window.Hide();
             WindowTools.BringToFront(selection.Window);
             var pasted = false;
+            KeyWatch.Forget();
             try { pasted = await SelectionService.PasteAsync(selection.Window, answer.Html is null ? new(TextTools.FitToOriginal(selection.Text, answer.Text)) : answer); }
             catch (InvalidOperationException) { }
-            if (pasted) window.Close();
+            if (pasted)
+            {
+                window.Close();
+                Remember(action, selection, answer);
+            }
             else window.ShowAgain(Tr("The original window could not be reached. Copy the text instead."));
         };
         window.Show();
         WindowTools.BringToFront(new WindowInteropHelper(window).Handle);
         window.Activate();
+    }
+
+    // ---- The last change ----
+
+    private void Remember(WritingAction action, Selection selection, Answer result)
+    {
+        _lastChange?.Keys.Stop();
+        // Text that was written without a selection replaced nothing.
+        _lastChange = selection.Text.Length == 0 ? null
+            : new(action.Name, FormattingFor(action, selection)?.Original ?? selection.Text, selection.Text, result, selection.Window, new KeyWatch(selection.Window));
+    }
+
+    private void ShowDone()
+    {
+        if (_lastChange is not { } change) return;
+        var count = TextDiff.Count(change.Original, change.Result.Text);
+        var text = count switch { 0 => Tr("Nothing to change"), 1 => Tr("1 change"), null => Tr("The text is replaced"), _ => Tr("{0} changes", count) };
+        var done = _done = new DoneWindow($"{change.Name}: {text}", count == 0 ? null : ShowLastChange,
+            count == 0 || !change.Keys.Untouched ? null : () => _ = UndoAsync(change));
+        done.Closed += (_, _) =>
+        {
+            if (_done == done) _done = null;
+        };
+        // Once the user types on, the notice is in the way and its button would undo the wrong thing.
+        change.Keys.Touched += done.Close;
+        done.Show();
+    }
+
+    private void ShowLastChange()
+    {
+        if (_lastChange is not { } change)
+        {
+            _tray.Notify(Tr("No changes yet"), Tr("After an action replaces text, you can look at the change here."));
+            return;
+        }
+        _lastWindow?.Close();
+        var window = _lastWindow = new ResultWindow(change.Name, change.Original, change.OriginalText, change.Result,
+            change.Keys.Untouched ? () => _ = UndoAsync(change) : null);
+        window.Show();
+        WindowTools.BringToFront(new WindowInteropHelper(window).Handle);
+        window.Activate();
+    }
+
+    private async Task UndoAsync(LastChange change)
+    {
+        if (change.Keys.Untouched)
+        {
+            WindowTools.BringToFront(change.Window);
+            if (await SelectionService.UndoAsync(change.Window))
+            {
+                change.Keys.Stop();
+                return;
+            }
+        }
+        _tray.Notify(Tr("Nothing was undone"), Tr("The text has changed since. Choose Last change next to the clock to copy the original."));
     }
 
     // ---- Settings and updates ----

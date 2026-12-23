@@ -122,6 +122,7 @@ public partial class SettingsWindow : Window
         StartWithWindows.IsChecked = settings.SetupDone ? Autostart.Enabled : true;
         KeepFormatting.IsChecked = settings.KeepFormatting;
         MouseMenu.IsChecked = settings.MouseMenu;
+        ShowFixes.IsChecked = settings.ShowFixes;
         Suggest.IsChecked = settings.Suggestions;
         foreach (var (id, name) in SuggestionService.Apps)
         {
@@ -506,6 +507,7 @@ public partial class SettingsWindow : Window
         _settings.Language2 = Language2.Text.Trim();
         _settings.KeepFormatting = KeepFormatting.IsChecked == true;
         _settings.MouseMenu = MouseMenu.IsChecked == true;
+        _settings.ShowFixes = ShowFixes.IsChecked == true;
         _settings.Suggestions = Suggest.IsChecked == true;
         _settings.SuggestIn = [.. SuggestIn.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag)];
         _settings.Theme = ChosenTheme;

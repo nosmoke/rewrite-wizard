@@ -596,6 +596,56 @@ try
         finally { CloseAll("notepad"); }
     });
 
+    await Check("A one-key fix says what changed, and can be undone or looked at", async () =>
+    {
+        const string notice = "Rewrite Wizard is done";
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light });
+        Start("--background");
+        await Task.Delay(4000);
+
+        async Task Fix()
+        {
+            Select("Please fix this", 0, 15);
+            await Press(ctrl, shift, '1');
+            await Until(() => Text() == "+ Please fix this", 15000);
+            await Until(() => Overlay(notice) is not null, 3000);
+            await Task.Delay(400);
+        }
+
+        await Fix();
+        Shot("done-notice");
+        Expect(Find(Overlay(notice)!, "Label").Current.Name == "Proofread: 1 change", "the notice says: " + Find(Overlay(notice)!, "Label").Current.Name);
+        await ClickAt(Find(Overlay(notice)!, "Undo"));
+        await Until(() => Text() == "Please fix this", 3000);
+        Expect(Overlay(notice) is null, "the notice stayed after undoing");
+
+        await Fix();
+        await ClickAt(Find(Overlay(notice)!, "See"));
+        await Until(() => Title() == "Proofread", 3000);
+        await Task.Delay(500);
+        Shot("done-changes");
+        var window = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        _ = Find(window, "Changes");
+        await ClickAt(Find(window, "Undo"));
+        await Until(() => Text() == "Please fix this", 3000);
+
+        // After typing, undoing would take away what was typed.
+        await Fix();
+        await Press('A');
+        await Until(() => Overlay(notice) is null, 2000);
+
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, ShowFixes = false });
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "+ Please fix this", 15000);
+        await Task.Delay(2000);
+        Expect(Overlay(notice) is null, "the notice appeared although it is turned off");
+    });
+
     await Check("One shortcut selects all the text and runs an action on it", async () =>
     {
         Stop();

@@ -49,6 +49,8 @@ Every keyboard shortcut can be changed in **Settings > Actions**, where you can 
 
 A preview marks what changed. Type a request such as "shorter" to change the result again, or turn off **Show changes** to edit it yourself. Press Ctrl+Enter to replace your text, or Escape to leave it as it was. After a replacement, Ctrl+Z brings the original back in most apps.
 
+After a one-key fix such as Proofread, a small notice shows how many things changed, with buttons to see the changes and to undo them. To look at the last change later, or to copy the original, right-click the wizard hat icon and choose **Last change**.
+
 ### Suggestions while you write
 
 Turn this on under **Settings > Suggestions**, and choose where: Chrome, Edge or Notepad. A small icon then sits at the corner of the text box you write in. A few seconds after you pause, it shows how many corrections it suggests. Click it to accept or dismiss them.

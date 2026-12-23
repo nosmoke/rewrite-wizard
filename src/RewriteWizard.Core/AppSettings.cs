@@ -51,6 +51,8 @@ public sealed class AppSettings
     /// <summary>Checks text in the apps of <see cref="SuggestIn"/> while the user writes. Only ever turned on by the user.</summary>
     public bool Suggestions { get; set; }
     public List<string> SuggestIn { get; set; } = ["chrome", "msedge", "notepad"];
+    /// <summary>Shows a notice after an action that replaces text straight away.</summary>
+    public bool ShowFixes { get; set; } = true;
     /// <summary>Ctrl + right-click opens the menu.</summary>
     public bool MouseMenu { get; set; } = true;
     public ThemeChoice Theme { get; set; } = ThemeChoice.SameAsWindows;

@@ -77,6 +77,24 @@ internal static class SelectionService
         finally { OneAtATime.Release(); }
     }
 
+    /// <summary>Presses Ctrl+Z in the window. Returns false when it is not in front.</summary>
+    public static async Task<bool> UndoAsync(nint window)
+    {
+        await OneAtATime.WaitAsync();
+        try
+        {
+            for (var waited = 0; Win32.GetForegroundWindow() != window; waited += 20)
+            {
+                if (waited >= 600) return false;
+                await Task.Delay(20);
+            }
+            await ReleaseModifiersAsync();
+            Win32.SendKeys((Win32.VK_CONTROL, false), ('Z', false), ('Z', true), (Win32.VK_CONTROL, true));
+            return true;
+        }
+        finally { OneAtATime.Release(); }
+    }
+
     /// <summary>The shortcut's own keys are often still down, and would turn Ctrl+C into Ctrl+Shift+C.</summary>
     private static async Task ReleaseModifiersAsync()
     {
