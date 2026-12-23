@@ -719,6 +719,60 @@ try
         });
     }
 
+    await Check("The suggestions icon can be dragged, stays there after a restart, and can be put back", async () =>
+    {
+        async Task Restart(bool fresh)
+        {
+            Stop();
+            if (fresh) store.Save(suggesting);
+            Start("--background");
+            await Task.Delay(2000);
+        }
+        System.Windows.Point Middle()
+        {
+            var area = Overlay("Rewrite Wizard suggestions")!.Current.BoundingRectangle;
+            return new(area.Left + area.Width / 2, area.Top + area.Height / 2);
+        }
+        void ExpectAt(System.Windows.Point place, string problem) => Expect((Middle() - place).Length < 4, $"{problem}: it is at {Middle()} and not at {place}");
+
+        await Restart(fresh: true);
+        await Open("chrome", "area");
+        try
+        {
+            await Until(() => IconText() == "Click to check this text", 15000);
+            var before = Middle();
+            var text = Written();
+            Cursor.Position = new Point((int)before.X, (int)before.Y);
+            await Task.Delay(200);
+            Native.mouse_event(0x0002, 0, 0, 0, 0);
+            for (var step = 1; step <= 10; step++)
+            {
+                Cursor.Position = new Point((int)before.X - 20 * step, (int)before.Y + 12 * step);
+                await Task.Delay(60);
+            }
+            Native.mouse_event(0x0004, 0, 0, 0, 0);
+            await Task.Delay(1000);
+            var after = new System.Windows.Point((int)before.X - 200, (int)before.Y + 120);
+            ExpectAt(after, "the icon did not stay where it was dropped");
+            Expect(Overlay("Suggestions") is null, "dragging also opened the list");
+            Expect(Written() == text && IconText() == "Click to check this text", "dragging took the focus from the text box");
+            Shot("icon-moved");
+
+            await Restart(fresh: false);
+            await Until(() => IconText() != "", 15000);
+            await Task.Delay(500);
+            ExpectAt(after, "the place was forgotten");
+
+            await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+            Shot("icon-put-back");
+            await ClickAt(Find(Overlay("Suggestions")!, "PutBack"));
+            await Task.Delay(700);
+            ExpectAt(before, "the icon did not go back");
+            Expect(store.Load().IconPlaces.Count == 0, "the place is still saved");
+        }
+        finally { CloseAll("chrome"); }
+    });
+
     await Check("Passwords are never sent, and nothing is sent while suggestions are off", async () =>
     {
         File.Delete(sent);

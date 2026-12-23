@@ -8,8 +8,8 @@ using RewriteWizard.Native;
 
 namespace RewriteWizard.Services;
 
-/// <summary>What the icon and its list show. Box is in screen pixels.</summary>
-internal sealed record SuggestionView(Rect Box, nint Window, IReadOnlyList<Suggestion> Items, bool Checking, bool CanCheckAll, bool WasChecked, string? Problem);
+/// <summary>What the icon and its list show. App is the name of the program, and Box is in screen pixels.</summary>
+internal sealed record SuggestionView(string App, Rect Box, nint Window, IReadOnlyList<Suggestion> Items, bool Checking, bool CanCheckAll, bool WasChecked, string? Problem);
 
 /// <summary>
 /// Follows the text box that the user writes in, through the same Windows feature that screen readers use, and asks for corrections when
@@ -155,7 +155,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             if (now - _entered < Settling && _wasEmpty && Win32.SinceLastInput() > now - _entered) _check.Enter(text);
         }
         if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, LiveCheck.IsOpen(text, next), stop);
-        Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _check.WasChecked(text), _problem));
+        Changed?.Invoke(new(_process.Name.ToLowerInvariant(), _box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _check.WasChecked(text), _problem));
     }
 
     private bool InWord => _process.Name.Equals(Word, StringComparison.OrdinalIgnoreCase);

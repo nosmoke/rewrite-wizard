@@ -53,7 +53,7 @@ After a one-key fix such as Proofread, a small notice shows how many things chan
 
 ### Suggestions while you write
 
-Turn this on under **Settings > Suggestions**, and choose where: Chrome, Edge, Notepad, Word or WhatsApp. A small icon then sits at the corner of the text box you write in. A few seconds after you pause, it shows how many corrections it suggests. Click it to accept or dismiss them.
+Turn this on under **Settings > Suggestions**, and choose where: Chrome, Edge, Notepad, Word or WhatsApp. A small icon then sits at the corner of the text box you write in. A few seconds after you pause, it shows how many corrections it suggests. Click it to accept or dismiss them. If the icon is in your way, drag it to another place. That is remembered for each app.
 
 It is off at first, because what you write in those apps is then sent without you pressing anything, and every check counts toward your plan's limits or your API costs. Only paragraphs you write or change are sent. Password fields are skipped. Pages that draw their own text, such as Google Docs, may not work. In Word, documents of more than about 100,000 characters are left alone.
 

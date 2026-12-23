@@ -2,6 +2,15 @@
 
 The Hebrew release notes, shown in the app when its language is Hebrew. Keep the same versions as in CHANGELOG.md.
 
+## 0.11.0
+
+להזיז את סמל ההצעות.
+
+### חדש
+
+- גררו את סמל ההצעות למקום אחר כשהוא מפריע, גם אל מחוץ לתיבת הטקסט. המקום נשמר לכל אפליקציה בנפרד.
+- כדי לבטל, לחצו על הסמל ובחרו "להחזיר את הסמל לפינה שלו".
+
 ## 0.10.0
 
 הצעות גם ב-Word וב-WhatsApp.
