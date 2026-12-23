@@ -48,7 +48,7 @@ public partial class SuggestionIcon : Window
         }
         _view = view;
         var text = view.Problem is not null ? Tr("Suggestions are paused") : view.Items.Count > 0 ? SuggestionPanel.CountText(view.Items.Count)
-            : view.Checking ? Tr("Checking…") : view.CanCheckAll ? Tr("Click to check this text") : Tr("No suggestions");
+            : view.CanCheckAll && !view.Checking ? Tr("Click to check this text") : SuggestionPanel.EmptyText(view);
         ToolTip = text;
         AutomationProperties.SetName(Open, text);
 

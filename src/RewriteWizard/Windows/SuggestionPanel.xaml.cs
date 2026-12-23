@@ -34,11 +34,14 @@ public partial class SuggestionPanel : Window
 
     internal static string CountText(int count) => count == 1 ? Tr("1 suggestion") : Tr("{0} suggestions", count);
 
+    /// <summary>What to say when there are no suggestions, so that a text that wasn't checked never looks like one without mistakes.</summary>
+    internal static string EmptyText(SuggestionView view) => view.Checking ? Tr("Checking…") : view.WasChecked ? Tr("Checked, no suggestions") : Tr("Not checked yet");
+
     /// <param name="right">The bottom right corner of the icon, for when the list has no room beside the text box.</param>
     internal void Show(SuggestionView view, int right, int bottom)
     {
         static Visibility When(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-        Heading.Text = view.Items.Count > 0 ? CountText(view.Items.Count) : view.Checking ? Tr("Checking…") : Tr("No suggestions");
+        Heading.Text = view.Items.Count > 0 ? CountText(view.Items.Count) : EmptyText(view);
         var note = view.Problem ?? (view.Items.Count == 0 && !view.Checking ? Tr("What you write or change here is checked when you pause.") : null);
         Note.Text = note ?? "";
         Note.Visibility = When(note is not null);

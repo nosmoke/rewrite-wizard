@@ -55,7 +55,9 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
     ($args -join '|') | Set-Content "$PSScriptRoot\args.txt"
     $body = [regex]::Match($text, '(?s)<selected_text>\n(.*)\n</selected_text>').Groups[1].Value
     [IO.File]::WriteAllText("$PSScriptRoot\input.txt", $text)
-    $result = if ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
+    $result = if ($body -cmatch '(?m)^(trying|I.m  not|Why am|this is a|what is it|hello|testing 123)') {
+        $body.Replace('trying to', 'Trying to').Replace('to do here', 'to do here.').Replace('this is a mistake oh dear', 'This is a mistake, oh dear.').Replace('what is it', 'What is it?').Replace('hello', 'Hello.').Replace('testing 123', 'Testing 123.')
+    } elseif ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
     $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
     if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
@@ -538,7 +540,7 @@ try
                 await Task.Delay(500); // The list grows, which moves its buttons.
                 await ClickAt(Find(Overlay("Suggestions")!, "All"));
                 await Until(() => Written() == "Old words with a mistake.\nNew line with a mistake and mistake.", 5000);
-                await Until(() => IconText() == "No suggestions", 5000);
+                await Until(() => IconText() == "Checked, no suggestions", 5000);
                 Shot($"suggest-{program}-done");
             }
             finally
@@ -567,6 +569,36 @@ try
         finally
         {
             Console.WriteLine("      the page now holds: " + Title());
+            CloseAll("chrome");
+        }
+    });
+
+    await Check("Capitals, punctuation and double spaces get suggestions in a list of short lines", async () =>
+    {
+        await Open("chrome", "rich");
+        try
+        {
+            await Press(ctrl, 0x23);
+            foreach (var line in new[] { "trying to write something here.", "I'm  not sure yet what to do here", "Why am I here?", "this is a mistake oh dear", "what is it", "hello", "testing 123" })
+            {
+                await Press(enter);
+                Win32.SendText(line);
+            }
+            await Press(enter);
+            Console.WriteLine("      the text was read as: " + Written().Replace("\n", " / "));
+            // Every line can take its own few seconds.
+            await Until(() => IconText().EndsWith(" suggestions") && char.IsDigit(IconText()[0]), 15000);
+            await Task.Delay(8000);
+            await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+            Shot("suggest-small-mistakes");
+            Console.WriteLine("      the icon says: " + IconText());
+            await ClickAt(Find(Overlay("Suggestions")!, "All"));
+            await Until(() => Written() == "Some bold words.\nTrying to write something here.\nI'm not sure yet what to do here.\nWhy am I here?\nThis is a mistake, oh dear.\nWhat is it?\nHello.\nTesting 123.", 20000);
+        }
+        finally
+        {
+            Shot("suggest-small-mistakes-end");
+            Console.WriteLine("      the text is now: " + Written().Replace("\n", " / "));
             CloseAll("chrome");
         }
     });
