@@ -33,7 +33,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private TextPattern? _pattern;
     private string _text = "";
     private DateTime _entered, _changed, _notBefore;
-    private bool _checking;
+    private bool _checking, _wasEmpty;
     private string? _problem;
     private (uint Id, string Name) _process;
 
@@ -122,6 +122,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             (_box, _pattern, _other) = (focused, pattern, null);
             _text = Read(pattern) ?? "";
             _entered = _changed = DateTime.UtcNow;
+            _wasEmpty = string.IsNullOrWhiteSpace(_text);
             _check.Enter(_text);
         }
         if (Read(_pattern!) is not { } text)
@@ -133,8 +134,8 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         if (text != _text)
         {
             (_text, _changed) = (text, now);
-            // A page can fill its text box a moment after the user goes there.
-            if (now - _entered < Settling) _check.Enter(text);
+            // A page can fill its empty text box a moment after the user goes there. What the user typed or pasted that quickly still counts.
+            if (now - _entered < Settling && _wasEmpty && Win32.SinceLastInput() > now - _entered) _check.Enter(text);
         }
         if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, stop);
         Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _problem));

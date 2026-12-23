@@ -536,6 +536,7 @@ try
                 Expect(!File.Exists(sent), "the corrected paragraph was sent again");
                 await ClickAt(Find(Overlay("Suggestions")!, "CheckAll"));
                 await Until(() => IconText() == "2 suggestions", 15000);
+                await Task.Delay(500); // The list grows, which moves its buttons.
                 await ClickAt(Find(Overlay("Suggestions")!, "All"));
                 await Until(() => Written() == "Old words with a mistake.\nNew line with a mistake and mistake.", 5000);
                 await Until(() => IconText() == "No suggestions", 5000);

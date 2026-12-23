@@ -87,6 +87,18 @@ internal static partial class Win32
     [StructLayout(LayoutKind.Sequential)]
     private struct KeyData { public ushort Key, Scan; public uint Flags, Time; public nint Extra; public uint Pad1, Pad2; }
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetLastInputInfo(ref LastInput info);
+    [StructLayout(LayoutKind.Sequential)] private struct LastInput { public uint Size, Time; }
+
+    /// <summary>How long the keyboard and mouse have been still.</summary>
+    public static TimeSpan SinceLastInput()
+    {
+        var info = new LastInput { Size = 8 };
+        return GetLastInputInfo(ref info) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time)) : TimeSpan.Zero;
+    }
+
     public static string ClassName(nint window)
     {
         var name = new StringBuilder(256);
