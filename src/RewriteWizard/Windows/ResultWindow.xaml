@@ -8,6 +8,8 @@
         <Button x:Name="Usage" Content="Manage usage" Margin="0,0,8,0" Visibility="Collapsed" Style="{DynamicResource AccentButtonStyle}"/>
         <Button x:Name="Retry" Content="Try again" Margin="0,0,8,0"/>
         <Button x:Name="Copy" Content="Copy" Margin="0,0,8,0"/>
+        <Button x:Name="CopyOriginal" Content="Copy the original" Margin="0,0,8,0" Visibility="Collapsed"/>
+        <Button x:Name="Undo" Content="Undo" Visibility="Collapsed" Style="{DynamicResource AccentButtonStyle}"/>
         <Button x:Name="Replace" Content="Replace" ToolTip="Ctrl+Enter" Style="{DynamicResource AccentButtonStyle}"/>
       </StackPanel>
       <Grid>
@@ -15,7 +17,7 @@
         <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="80" HorizontalAlignment="Left" VerticalAlignment="Center"/>
       </Grid>
     </DockPanel>
-    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+    <DockPanel x:Name="Ask" DockPanel.Dock="Bottom" Margin="0,10,0,0">
       <Button x:Name="Back" DockPanel.Dock="Left" Content="Back" ToolTip="Return to the previous result" Margin="0,0,8,0" Visibility="Collapsed"/>
       <Button x:Name="Send" DockPanel.Dock="Right" Content="Change it" Margin="8,0,0,0"/>
       <Grid>

@@ -22,6 +22,16 @@ public static partial class TextDiff
         return all > 0 && same < 0.3 * all ? null : parts;
     }
 
+    /// <summary>How many places changed. Null when the texts have too little in common.</summary>
+    public static int? Count(string before, string after)
+    {
+        if (Compare(before, after) is not { } parts) return null;
+        var count = 0;
+        for (var i = 0; i < parts.Count; i++)
+            if (parts[i].Kind != DiffKind.Same && (i == 0 || parts[i - 1].Kind == DiffKind.Same)) count++;
+        return count;
+    }
+
     /// <summary>Every step from one text to the other, word by word. Null when that would take too long.</summary>
     internal static IReadOnlyList<(DiffKind Kind, string Word)>? Steps(string before, string after)
     {

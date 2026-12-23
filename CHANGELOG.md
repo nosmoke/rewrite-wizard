@@ -2,6 +2,16 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.9.0
+
+See and undo one-key fixes.
+
+### New
+
+- After a shortcut replaces your text straight away, as Proofread does, a small notice says how many things changed. Its buttons show the changes or undo them. It goes away after a few seconds, or when you type.
+- Right-click the wizard hat icon next to the clock and choose "Last change" to look at the last change later, and to copy the original text.
+- You can turn the notice off under Settings > General.
+
 ## 0.8.0
 
 Suggestions while you write.

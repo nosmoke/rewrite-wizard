@@ -9,12 +9,12 @@ namespace RewriteWizard.Windows;
 internal sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
-    private readonly Action _settings, _checkForUpdates, _whatsNew, _quit;
+    private readonly Action _settings, _checkForUpdates, _whatsNew, _lastChange, _quit;
     private string? _link;
 
-    public TrayIcon(Action settings, Action checkForUpdates, Action whatsNew, Action quit)
+    public TrayIcon(Action settings, Action checkForUpdates, Action whatsNew, Action lastChange, Action quit)
     {
-        (_settings, _checkForUpdates, _whatsNew, _quit) = (settings, checkForUpdates, whatsNew, quit);
+        (_settings, _checkForUpdates, _whatsNew, _lastChange, _quit) = (settings, checkForUpdates, whatsNew, lastChange, quit);
         using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/icon.ico")).Stream;
         _icon = new Forms.NotifyIcon
         {
@@ -32,6 +32,8 @@ internal sealed class TrayIcon : IDisposable
     public void ShowMenu()
     {
         var menu = new Forms.ContextMenuStrip { RightToLeft = Texts.IsHebrew ? Forms.RightToLeft.Yes : Forms.RightToLeft.No };
+        menu.Items.Add(Tr("Last change"), null, (_, _) => _lastChange());
+        menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(Tr("Settings"), null, (_, _) => _settings());
         menu.Items.Add(Tr("Check for new versions"), null, (_, _) => _checkForUpdates());
         menu.Items.Add(Tr("What's new"), null, (_, _) => _whatsNew());

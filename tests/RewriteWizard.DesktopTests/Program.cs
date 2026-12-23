@@ -116,7 +116,7 @@ try
         Shot("menu");
         await Press('2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Expect(Text() == "Please fix this", "the text changed before it was accepted");
         Shot("preview");
         await Press(ctrl, enter);
@@ -128,7 +128,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         _ = Find(preview, "Changes");
         // The box for a follow-up request has the focus, so the user can just type.
@@ -143,7 +143,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         await Press('A');
         await Press(enter);
@@ -168,7 +168,7 @@ try
         Select("Please fix this", 0, 15);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         await Press(escape);
         Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Hey team"), "the samples were not sent");
         Expect(!File.ReadAllText(Path.Combine(fake, "args.txt")).Contains("Hey team"), "the samples are on the command line");
@@ -203,7 +203,7 @@ try
         Select("שלום לכולם, הדוח יגיע מחר בבוקר", 0, 31);
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("preview-hebrew");
         Expect(TextIsOnTheRight(), "the text is on the left");
         await Press(escape);
@@ -272,7 +272,7 @@ try
         Expect(Brightness() < 0.4, "the menu is light");
         await Press('2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("preview-dark");
         Expect(Brightness() < 0.4, "the preview is light");
         await Press(escape);
@@ -328,7 +328,7 @@ try
         Shot("hebrew-menu");
         await Press('2');
         await Until(() => Title() == "שכתוב", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("hebrew-preview");
         Expect(!TextIsOnTheRight(), "English text is on the right");
         await Press(ctrl, enter);
@@ -395,7 +395,7 @@ try
         Console.WriteLine("      the page holds: " + form.Invoke(() => web.Document!.Body!.InnerHtml));
         await Press(ctrl, shift, '2');
         await Until(() => Title() == "Rewrite", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("formatted-changes");
         var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
         ((TogglePattern)Find(preview, "ShowChanges").GetCurrentPattern(TogglePattern.Pattern)).Toggle();
@@ -596,6 +596,56 @@ try
         finally { CloseAll("notepad"); }
     });
 
+    await Check("A one-key fix says what changed, and can be undone or looked at", async () =>
+    {
+        const string notice = "Rewrite Wizard is done";
+        Stop();
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light });
+        Start("--background");
+        await Task.Delay(4000);
+
+        async Task Fix()
+        {
+            Select("Please fix this", 0, 15);
+            await Press(ctrl, shift, '1');
+            await Until(() => Text() == "+ Please fix this", 15000);
+            await Until(() => Overlay(notice) is not null, 3000);
+            await Task.Delay(400);
+        }
+
+        await Fix();
+        Shot("done-notice");
+        Expect(Find(Overlay(notice)!, "Label").Current.Name == "Proofread: 1 change", "the notice says: " + Find(Overlay(notice)!, "Label").Current.Name);
+        await ClickAt(Find(Overlay(notice)!, "Undo"));
+        await Until(() => Text() == "Please fix this", 3000);
+        Expect(Overlay(notice) is null, "the notice stayed after undoing");
+
+        await Fix();
+        await ClickAt(Find(Overlay(notice)!, "See"));
+        await Until(() => Title() == "Proofread", 3000);
+        await Task.Delay(500);
+        Shot("done-changes");
+        var window = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+        _ = Find(window, "Changes");
+        await ClickAt(Find(window, "Undo"));
+        await Until(() => Text() == "Please fix this", 3000);
+
+        // After typing, undoing would take away what was typed.
+        await Fix();
+        await Press('A');
+        await Until(() => Overlay(notice) is null, 2000);
+
+        store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, ShowFixes = false });
+        Stop();
+        Start("--background");
+        await Task.Delay(4000);
+        Select("Please fix this", 0, 15);
+        await Press(ctrl, shift, '1');
+        await Until(() => Text() == "+ Please fix this", 15000);
+        await Task.Delay(2000);
+        Expect(Overlay(notice) is null, "the notice appeared although it is turned off");
+    });
+
     await Check("One shortcut selects all the text and runs an action on it", async () =>
     {
         Stop();
@@ -636,7 +686,7 @@ try
         Shot("menu-reply");
         await Press('0');
         await Until(() => Title() == "Reply", 5000);
-        await Task.Delay(3500);
+        await Answered();
         Shot("reply");
         Expect(File.ReadAllText(Path.Combine(fake, "input.txt")).Contains("Draft a short reply"), "the reply was not asked for");
         await Press(ctrl, enter);
@@ -761,6 +811,15 @@ void Stop()
     if (running is { HasExited: false }) running.Kill(true);
     running?.WaitForExit();
     running = null;
+}
+
+// Waits for the answer in the preview, which takes longer the first time that Claude Code starts.
+async Task Answered()
+{
+    await Task.Delay(500);
+    var preview = AutomationElement.FromHandle(Win32.GetForegroundWindow());
+    await Until(() => Find(preview, "Copy").Current.IsEnabled, 20000);
+    await Task.Delay(500);
 }
 
 AutomationElement Find(AutomationElement window, string id) =>
