@@ -206,6 +206,19 @@ public class LiveCheckTests
     }
 
     [Fact]
+    public void A_correction_never_presses_enter_or_tab()
+    {
+        foreach (var gap in new[] { "\n", "\r\n", "\r", "\v", "\t", "\u2028", "\u0085" })
+        {
+            var check = new LiveCheck();
+            check.Learn("see you tommorow at nine", $"See you{gap}tomorrow at{gap}nine.");
+            Assert.NotEmpty(check.For("see you tommorow at nine"));
+            Assert.All(check.For("see you tommorow at nine"), s => Assert.DoesNotContain(s.New, char.IsControl));
+            Assert.All(check.For("see you tommorow at nine"), s => Assert.DoesNotContain('\u2028', s.New));
+        }
+    }
+
+    [Fact]
     public void It_is_known_whether_a_text_was_checked()
     {
         var check = new LiveCheck();
