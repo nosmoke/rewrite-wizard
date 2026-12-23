@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [temp-fix]
+    branches: [temp-fix2]
   workflow_call:
 
 permissions:
