@@ -666,7 +666,7 @@ try
         }
     });
 
-    foreach (var program in new[] { StandIn.Word, StandIn.WhatsApp })
+    foreach (var program in new[] { StandIn.Word, StandIn.Word, StandIn.Word, StandIn.WhatsApp, StandIn.WhatsApp })
     {
         var chat = program == StandIn.WhatsApp;
         await Check($"Suggestions work in a window like {(chat ? "WhatsApp's, and never send the message" : "Word's")}", async () =>
