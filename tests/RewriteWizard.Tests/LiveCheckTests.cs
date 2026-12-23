@@ -24,6 +24,7 @@ public class LiveCheckTests
     [InlineData("really we agree", "We agree", "really we>We")]
     [InlineData("This bad English is.", "This is bad English.", "bad English is>is bad English")]
     [InlineData("i know where is it and i has a dog", "I know where it is and I have a dog", "i>I|is it>it is|i has>I have")]
+    [InlineData("see how it looks like", "see how it looks.", "looks like>looks.")]
     [InlineData("alot of work", "a lot of work", "alot>a lot")]
     [InlineData("שלום אני הולכת לבית ספר מחר", "שלום, אני הולכת לבית הספר מחר", "שלום>שלום,|ספר>הספר")]
     [InlineData("It's “fine” as it is", "It’s \"fine\" as it is", "")]
@@ -217,6 +218,22 @@ public class LiveCheckTests
             Assert.All(check.For("see you tommorow at nine"), s => Assert.DoesNotContain('\u2028', s.New));
         }
     }
+
+    [Fact]
+    public void Pages_and_table_cells_of_word_are_paragraphs_of_their_own()
+    {
+        var check = new LiveCheck();
+        const string text = "first cell here\r\asecond cell here\r\a\r\fa new page\r";
+        Assert.Equal("first cell here\nsecond cell here\na new page", check.Next(text));
+        check.Learn(check.Next(text)!, "First cell here\nSecond cell here\nA new page");
+        Assert.Equal("First cell here\r\aSecond cell here\r\a\r\fA new page\r", AcceptAll(check, text));
+    }
+
+    [Theory]
+    [InlineData("I can't \"wait\"", "I can’t “wait”", true)]
+    [InlineData("I can't", "I cant", false)]
+    [InlineData("one two", "two one", false)]
+    public void Curly_quotes_from_the_other_app_count_as_the_same_text(string typed, string shown, bool same) => Assert.Equal(same, LiveCheck.IsSame(typed, shown));
 
     [Fact]
     public void It_is_known_whether_a_text_was_checked()

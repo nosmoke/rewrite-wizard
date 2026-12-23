@@ -9,5 +9,7 @@
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
   </PropertyGroup>
   <ItemGroup><Compile Include="../RewriteWizard.Tests/FakeOpenAi.cs" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" /></ItemGroup>
+  <ItemGroup><None Update="chat.html" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/RewriteWizard/RewriteWizard.csproj" /></ItemGroup>
 </Project>

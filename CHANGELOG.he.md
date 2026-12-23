@@ -2,6 +2,15 @@
 
 The Hebrew release notes, shown in the app when its language is Hebrew. Keep the same versions as in CHANGELOG.md.
 
+## 0.10.0
+
+הצעות גם ב-Word וב-WhatsApp.
+
+### חדש
+
+- ההצעות בזמן הכתיבה פועלות עכשיו גם ב-Word ובאפליקציית WhatsApp ל-Windows. סמנו אותן בהגדרות, בעמוד "הצעות". עד אז, שום דבר שתכתבו שם לא נקרא ולא נשלח.
+- ב-WhatsApp, קבלת הצעה רק משנה את הטקסט. היא אף פעם לא שולחת את ההודעה.
+
 ## 0.9.1
 
 ההצעות נכנסות למקום הנכון, ושורות קצרות מקבלות הצעות טובות יותר.

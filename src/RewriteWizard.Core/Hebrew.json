@@ -279,7 +279,7 @@
   "Privacy: what you write in the apps below is sent to Claude or ChatGPT when you pause, without you pressing anything. That includes private messages. Password fields are skipped.": "פרטיות: מה שאתם כותבים באפליקציות שלמטה נשלח ל-Claude או ל-ChatGPT כשאתם עוצרים, בלי שתלחצו על כלום. זה כולל הודעות פרטיות. שדות סיסמה לא נבדקים.",
   "Usage: every check counts toward the limits of your plan, or is charged to your API key. Only paragraphs you change are sent, but a day of writing can still add up.": "שימוש: כל בדיקה נספרת במגבלות של התוכנית שלכם, או מחויבת במפתח ה-API. נשלחות רק פסקאות ששיניתם, אבל יום שלם של כתיבה עדיין יכול להצטבר.",
   "Where to check": "איפה לבדוק",
-  "In a browser, this covers text boxes on web pages, but not the address bar. Pages that draw their own text, such as Google Docs, may not work.": "בדפדפן, זה פועל בתיבות טקסט בדפי אינטרנט, אבל לא בשורת הכתובת. ייתכן שזה לא יפעל בדפים שמציירים את הטקסט בעצמם, כמו Google Docs.",
+  "In a browser, this covers text boxes on web pages, but not the address bar. Pages that draw their own text, such as Google Docs, may not work. In Word, very long documents are left alone, from about 100,000 characters.": "בדפדפן, זה פועל בתיבות טקסט בדפי אינטרנט, אבל לא בשורת הכתובת. ייתכן שזה לא יפעל בדפים שמציירים את הטקסט בעצמם, כמו Google Docs. ב-Word, מסמכים ארוכים מאוד, מכ-100,000 תווים, לא נבדקים.",
   "Notepad": "פנקס רשימות",
   "Suggestions are paused": "ההצעות מושהות",
   "Click to check this text": "לחצו כדי לבדוק את הטקסט הזה",
