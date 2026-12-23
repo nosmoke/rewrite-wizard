@@ -707,6 +707,7 @@ try
             finally
             {
                 Shot($"suggest-{program}-end");
+                if (other.HasExited) Console.WriteLine($"      the window closed with code {other.ExitCode}");
                 Console.WriteLine($"      the icon says: {IconText()}, the title is: {Title()}, the text is: {Written().Replace("\n", " / ")}");
                 try { other.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
             }

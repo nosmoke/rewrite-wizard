@@ -128,7 +128,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
                 return;
             }
             (_box, _pattern, _other) = (focused, pattern, null);
-            _text = Read(pattern) ?? "";
+            _text = ReadBox() ?? "";
             _entered = _changed = _read = DateTime.UtcNow;
             _wasEmpty = string.IsNullOrWhiteSpace(_text);
             // Coming back to the same box is no new start: what was written there may still need a check.
@@ -136,12 +136,12 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         }
         var now = DateTime.UtcNow;
         string? text = _text;
-        if (!InWord) text = Read(_pattern!);
+        if (!InWord) text = ReadBox();
         // Reading a long document takes Word a moment, so it is only read once after each time that the user stops typing.
         else if (Win32.SinceLastInput() is var still && still >= Still && now - still >= _read)
         {
             _read = now;
-            text = Read(_pattern!);
+            text = ReadBox();
         }
         if (text is null)
         {
@@ -223,6 +223,13 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         for (var parent = TreeWalker.RawViewWalker.GetParent(element); parent is not null; parent = TreeWalker.RawViewWalker.GetParent(parent))
             if (parent.Current.ControlType == ControlType.Document) return (TextPattern)pattern;
         return null;
+    }
+
+    /// <summary>An empty box on a web page can give its own name as its text, such as "Type a message".</summary>
+    private string? ReadBox()
+    {
+        var text = Read(_pattern!);
+        return text is { Length: > 0 and < 100 } && text.Trim() == _box!.Current.Name.Trim() ? "" : text;
     }
 
     private static string? Read(TextPattern pattern)
