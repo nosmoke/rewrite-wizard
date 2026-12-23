@@ -18,10 +18,12 @@ internal sealed record SuggestionView(Rect Box, nint Window, IReadOnlyList<Sugge
 internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<string>> ask, Func<string, bool, AiRequest> request) : IDisposable
 {
     /// <summary>The apps to choose from, by the name of their program.</summary>
-    public static (string Id, string Name)[] Apps => [("chrome", "Chrome"), ("msedge", "Edge"), ("notepad", Tr("Notepad"))];
+    public static (string Id, string Name)[] Apps => [("chrome", "Chrome"), ("msedge", "Edge"), ("notepad", Tr("Notepad")), (Word, "Word"), ("whatsapp.root", "WhatsApp")];
+
+    private const string Word = "winword";
 
     private const int LongestText = 100_000;
-    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1.5), Between = TimeSpan.FromSeconds(3), Settling = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1.5), Between = TimeSpan.FromSeconds(3), Settling = TimeSpan.FromSeconds(1), Still = TimeSpan.FromSeconds(1);
 
     // Everything below is used by the thread of this service alone, except the queue.
     private readonly ConcurrentQueue<Action> _todo = new();
@@ -32,7 +34,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private AutomationElement? _box, _other, _left;
     private TextPattern? _pattern;
     private string _text = "";
-    private DateTime _entered, _changed, _notBefore;
+    private DateTime _entered, _changed, _notBefore, _read;
     private bool _checking, _wasEmpty;
     private int _failures;
     private string? _problem;
@@ -110,8 +112,9 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private void Look(CancellationToken stop)
     {
         var window = Win32.GetForegroundWindow();
-        if (window == 0 || !_apps.Contains(ProgramOf(window)) || AutomationElement.FocusedElement is not { } focused)
+        if (window == 0 || !_apps.Contains(ProgramOf(window)) || Focused() is not { } focused)
         {
+            _other = null;
             Leave();
             return;
         }
@@ -126,17 +129,25 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             }
             (_box, _pattern, _other) = (focused, pattern, null);
             _text = Read(pattern) ?? "";
-            _entered = _changed = DateTime.UtcNow;
+            _entered = _changed = _read = DateTime.UtcNow;
             _wasEmpty = string.IsNullOrWhiteSpace(_text);
             // Coming back to the same box is no new start: what was written there may still need a check.
             if (_left is null || !IsSame(focused, _left)) _check.Enter(_text);
         }
-        if (Read(_pattern!) is not { } text)
+        var now = DateTime.UtcNow;
+        string? text = _text;
+        if (!InWord) text = Read(_pattern!);
+        // Reading a long document takes Word a moment, so it is only read once after each time that the user stops typing.
+        else if (Win32.SinceLastInput() is var still && still >= Still && now - still >= _read)
+        {
+            _read = now;
+            text = Read(_pattern!);
+        }
+        if (text is null)
         {
             Changed?.Invoke(null);
             return;
         }
-        var now = DateTime.UtcNow;
         if (text != _text)
         {
             (_text, _changed) = (text, now);
@@ -145,6 +156,16 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         }
         if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, LiveCheck.IsOpen(text, next), stop);
         Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _check.WasChecked(text), _problem));
+    }
+
+    private bool InWord => _process.Name.Equals(Word, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>In Word, this is the whole document, and nothing when the user is in the ribbon, the search box or another part.</summary>
+    private AutomationElement? Focused()
+    {
+        if (!InWord) return AutomationElement.FocusedElement;
+        var focused = Win32.FocusedWindow();
+        return focused != 0 && Win32.ClassName(focused) == "_WwG" ? AutomationElement.FromHandle(focused) : null;
     }
 
     private static bool IsSame(AutomationElement one, AutomationElement other)
@@ -187,6 +208,8 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     {
         var about = element.Current;
         if (about.IsPassword || !about.IsEnabled || !element.TryGetCurrentPattern(TextPattern.Pattern, out var pattern)) return null;
+        if (about.ClassName == "_WwG")
+            return ((TextPattern)pattern).DocumentRange.GetAttributeValue(TextPattern.IsReadOnlyAttribute) is true ? null : (TextPattern)pattern;
         if (about.FrameworkId != "Chrome")
             return about.ControlType == ControlType.Edit || about.ControlType == ControlType.Document ? (TextPattern)pattern : null;
         if (about.ControlType == ControlType.Document) return null;
@@ -246,10 +269,13 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         // A busy web page selects the words only after a while. Typing before that would put the correction where the cursor still is.
         if (!Within(1500, () => _pattern.GetSelection() is [var selected] && IsAt(_pattern, selected, suggestion))) return false;
         if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return false;
-        var expected = _check.Accept(text, suggestion);
-        (_text, _changed) = (expected, DateTime.UtcNow);
-        // The places of the others are only right in the text that was expected.
-        return Within(4000, () => Read(_pattern) == expected);
+        var expected = text[..suggestion.Start] + suggestion.New + text[(suggestion.Start + suggestion.Old.Length)..];
+        var now = "";
+        // The places of the others are only right in the text that was expected. Word can turn straight quotes into curly ones.
+        if (!Within(4000, () => LiveCheck.IsSame(now = Read(_pattern) ?? "", expected))) return false;
+        _text = _check.Accept(text, suggestion with { New = now.Substring(suggestion.Start, suggestion.New.Length) });
+        _changed = DateTime.UtcNow;
+        return true;
     }
 
     private static bool Within(int milliseconds, Func<bool> done)

@@ -336,7 +336,7 @@
           <TextBlock Text="Where to check" Style="{StaticResource Heading}"/>
           <Border Style="{StaticResource Card}"><StackPanel>
             <WrapPanel x:Name="SuggestIn"/>
-            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="In a browser, this covers text boxes on web pages, but not the address bar. Pages that draw their own text, such as Google Docs, may not work."/>
+            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="In a browser, this covers text boxes on web pages, but not the address bar. Pages that draw their own text, such as Google Docs, may not work. In Word, very long documents are left alone, from about 100,000 characters."/>
           </StackPanel></Border>
         </StackPanel></ScrollViewer>
       </TabItem>
