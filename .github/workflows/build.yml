@@ -30,10 +30,14 @@ jobs:
       - name: Publish app
         run: dotnet publish src/RewriteWizard -c Release -r win-x64 --self-contained -o publish
       - name: Desktop tests
-        env: { ONLY: Suggest }
+        env: { ONLY: notepad }
         run: |
           dotnet build tests/RewriteWizard.DesktopTests -c Release
           dotnet run --project tests/RewriteWizard.DesktopTests -c Release --no-build -- publish/RewriteWizard.exe screenshots
+      - name: Log
+        if: always()
+        shell: pwsh
+        run: Get-Content $env:TEMP/sug.txt
       - name: TEMPORARY screenshots in the log
         if: always()
         shell: pwsh

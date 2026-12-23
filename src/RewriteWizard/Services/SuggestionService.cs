@@ -89,7 +89,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
                 Look(stop);
             }
             // It answers with many kinds of errors, and none of them may close Rewrite Wizard.
-            catch (Exception) { Leave(); }
+            catch (Exception e) { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sug.txt"), e + "\n"); Leave(); }
             _wake.WaitOne(300);
         }
         Leave();
@@ -204,6 +204,8 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private void Put(Suggestion[] suggestions)
     {
         var window = Win32.GetForegroundWindow();
+        void Log(string t) => System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sug.txt"), "put " + t + "\n");
+        Log(suggestions.Length + " " + string.Join(",", suggestions.Select(x => x.Start)));
         // From the end, so that the places of the others stay right.
         foreach (var suggestion in suggestions.OrderByDescending(s => s.Start))
         {
@@ -213,9 +215,11 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
                 _problem = Tr("This text box does not let other apps change it. You can still type the correction yourself.");
                 return;
             }
+            Log("select " + suggestion.Start);
             range.Select();
             Thread.Sleep(30);
             if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return;
+            Log("typed");
             var expected = _check.Accept(text, suggestion);
             for (var waited = 0; waited < 1000 && Read(_pattern) != expected; waited += 25) Thread.Sleep(25);
             _text = expected;
