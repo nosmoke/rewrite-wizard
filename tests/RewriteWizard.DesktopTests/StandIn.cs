@@ -58,7 +58,7 @@ internal static class StandIn
         NativeLibrary.Load("msftedit.dll");
         var kind = new WindowClass { Size = Marshal.SizeOf<WindowClass>() };
         if (!GetClassInfoEx(0, "RICHEDIT50W", ref kind)) throw new Win32Exception();
-        kind.Name = "_WwG";
+        kind.Name = Marshal.StringToHGlobalUni("_WwG");
         kind.Instance = GetModuleHandle(null);
         kind.Style &= ~0x4000u; // Only for this program.
         if (RegisterClassEx(ref kind) == 0) throw new Win32Exception();
@@ -74,7 +74,7 @@ internal static class StandIn
         form.Activated += (_, _) => form.BeginInvoke(() => SetFocus(box));
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential)]
     private struct WindowClass
     {
         public int Size;
@@ -82,7 +82,7 @@ internal static class StandIn
         public nint Procedure;
         public int ClassExtra, WindowExtra;
         public nint Instance, Icon, Cursor, Background;
-        public string? Menu, Name;
+        public nint Menu, Name;
         public nint SmallIcon;
     }
 
