@@ -502,7 +502,7 @@ try
     }
     var suggesting = new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light, Suggestions = true };
 
-    foreach (var program in new[] { "chrome", "msedge", "notepad" })
+    foreach (var program in new[] { "chrome", "notepad", "msedge", "notepad", "notepad" })
     {
         await Check($"Suggestions appear while writing in {program}, and accepting one changes only that word", async () =>
         {

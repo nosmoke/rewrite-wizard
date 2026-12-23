@@ -30,7 +30,7 @@ jobs:
       - name: Publish app
         run: dotnet publish src/RewriteWizard -c Release -r win-x64 --self-contained -o publish
       - name: Desktop tests
-        env: { ONLY: notepad }
+        env: { ONLY: "Suggestions appear" }
         run: |
           dotnet build tests/RewriteWizard.DesktopTests -c Release
           dotnet run --project tests/RewriteWizard.DesktopTests -c Release --no-build -- publish/RewriteWizard.exe screenshots
