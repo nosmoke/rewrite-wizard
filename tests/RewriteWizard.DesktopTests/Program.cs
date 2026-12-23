@@ -685,6 +685,11 @@ try
                     if (chat) await Press(shift, enter);
                     else await Press(enter);
                 }
+                // The first key in a new window loads the input system there, which can mix up keys that come right after it.
+                await Press('A');
+                await Task.Delay(500);
+                await Press(0x08);
+                await Task.Delay(500);
                 Win32.SendText("check this out and see how it looks like");
                 await NextLine();
                 Win32.SendText("Where I am is not a gooood plac so please help me with this stupi thing yeah?");
