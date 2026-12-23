@@ -482,7 +482,8 @@ try
     string IconText() => Overlay("Rewrite Wizard suggestions") is { } icon ? Find(icon, "Open").Current.Name : "";
     string Written()
     {
-        var text = ((TextPattern)AutomationElement.FocusedElement.GetCurrentPattern(TextPattern.Pattern)).DocumentRange.GetText(-1);
+        if (!AutomationElement.FocusedElement.TryGetCurrentPattern(TextPattern.Pattern, out var pattern)) return "";
+        var text = ((TextPattern)pattern).DocumentRange.GetText(-1);
         return text.ReplaceLineEndings("\n").Replace('\u00A0', ' ').Trim();
     }
     async Task ClickAt(AutomationElement element)
@@ -638,6 +639,7 @@ try
             await Open("chrome", "rich", query);
             try
             {
+                await Until(() => IconText() == "Click to check this text", 15000);
                 await Press(ctrl, 0x23);
                 foreach (var line in new[] { "check this out and see how it looks like", "Where I am is not a gooood plac so please help me with this stupi thing yeah?" })
                 {
