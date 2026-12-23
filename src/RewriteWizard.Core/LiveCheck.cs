@@ -94,7 +94,8 @@ public sealed partial class LiveCheck
     public void Learn(string sent, string reply, bool open = false)
     {
         var lines = sent.Split('\n');
-        var now = reply.Trim().ReplaceLineEndings("\n").Split('\n');
+        // Any other control character would be a key press in the user's app.
+        var now = reply.Trim().ReplaceLineEndings("\n").Split('\n').Select(l => string.Concat(l.Select(c => char.IsControl(c) ? ' ' : c))).ToArray();
         if (lines.Length == 1) now = [string.Join(" ", now)];
         if (now.Length != lines.Length)
         {

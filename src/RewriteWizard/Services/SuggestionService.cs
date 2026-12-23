@@ -243,37 +243,46 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             return false;
         }
         range.Select();
-        Thread.Sleep(30);
+        // A busy web page selects the words only after a while. Typing before that would put the correction where the cursor still is.
+        if (!Within(1500, () => _pattern.GetSelection() is [var selected] && IsAt(_pattern, selected, suggestion))) return false;
         if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return false;
         var expected = _check.Accept(text, suggestion);
         (_text, _changed) = (expected, DateTime.UtcNow);
-        for (var waited = 0; waited < 1000 && !Shows(expected); waited += 25) Thread.Sleep(25);
-        return true;
+        // The places of the others are only right in the text that was expected.
+        return Within(4000, () => Read(_pattern) == expected);
     }
 
-    private bool Shows(string text)
+    private static bool Within(int milliseconds, Func<bool> done)
     {
-        try { return Read(_pattern!) == text; }
-        catch (Exception) { return false; } // Not yet.
+        for (var end = Environment.TickCount64 + milliseconds; Environment.TickCount64 < end; Thread.Sleep(25))
+        {
+            try
+            {
+                if (done()) return true;
+            }
+            catch (Exception) { } // The app is still busy.
+        }
+        return false;
+    }
+
+    /// <summary>Whether a range holds exactly the words that the suggestion replaces, in the right place.</summary>
+    private static bool IsAt(TextPattern pattern, TextPatternRange range, Suggestion suggestion)
+    {
+        if (Tidy(range.GetText(-1)) != suggestion.Old) return false;
+        var before = pattern.DocumentRange;
+        before.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
+        return before.GetText(-1).Length == suggestion.Start;
     }
 
     private static TextPatternRange? Find(TextPattern pattern, string text, Suggestion suggestion)
     {
         var all = pattern.DocumentRange;
-        bool IsRight(TextPatternRange? range)
-        {
-            if (range is null || Tidy(range.GetText(-1)) != suggestion.Old) return false;
-            var before = all.Clone();
-            before.MoveEndpointByRange(TextPatternRangeEndpoint.End, range, TextPatternRangeEndpoint.Start);
-            return before.GetText(-1).Length == suggestion.Start;
-        }
-
         // The same words can be there several times.
         var rest = all.Clone();
         for (var at = text.IndexOf(suggestion.Old, StringComparison.Ordinal); at >= 0 && at <= suggestion.Start; at = text.IndexOf(suggestion.Old, at + suggestion.Old.Length, StringComparison.Ordinal))
         {
             if (rest.FindText(suggestion.Old, false, false) is not { } found) break;
-            if (IsRight(found)) return found;
+            if (IsAt(pattern, found, suggestion)) return found;
             rest.MoveEndpointByRange(TextPatternRangeEndpoint.Start, found, TextPatternRangeEndpoint.End);
         }
 
@@ -282,6 +291,6 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         counted.Move(TextUnit.Character, text[..suggestion.Start].Replace("\r\n", "\n").Length);
         counted.MoveEndpointByRange(TextPatternRangeEndpoint.End, counted, TextPatternRangeEndpoint.Start);
         counted.MoveEndpointByUnit(TextPatternRangeEndpoint.End, TextUnit.Character, suggestion.Old.Length);
-        return IsRight(counted) ? counted : null;
+        return IsAt(pattern, counted, suggestion) ? counted : null;
     }
 }
