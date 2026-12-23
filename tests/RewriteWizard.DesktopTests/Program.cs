@@ -59,6 +59,7 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
         $body.Replace('trying to', 'Trying to').Replace('to do here', 'to do here.').Replace('this is a mistake oh dear', 'This is a mistake, oh dear.').Replace('what is it', 'What is it?').Replace('hello', 'Hello.').Replace('testing 123', 'Testing 123.')
     } elseif ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
     if ($body.Contains('loook')) { $result = $body.Replace('i cant loook', $(if ($text.Contains('still be typing')) { "i can't look" } else { "I can't look." })) }
+    if ($body.Contains('gooood')) { $result = $body.Replace('check this', 'Check this').Replace('looks like', 'looks.').Replace('gooood plac', 'good place').Replace('stupi thing yeah', 'stupid thing, yeah') }
     $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
     if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
@@ -465,6 +466,8 @@ try
         <div id=rich contenteditable style="border:1px solid;width:600px;height:140px"><div>Some <b>bold</b> words.</div></div>
         <script>
         const f = location.hash.slice(1); setTimeout(() => document.getElementById(f).focus(), 300);
+        // A page that is busy most of the time, as large mail and chat pages can be.
+        if (location.search == '?busy') setInterval(() => { const end = performance.now() + 250; while (performance.now() < end); }, 260);
         if (f == 'rich') setInterval(() => document.title = document.getElementById(f).innerHTML, 100);
         </script>
         """);
@@ -491,11 +494,11 @@ try
         Native.mouse_event(0x0004, 0, 0, 0, 0);
         await Task.Delay(500);
     }
-    async Task Open(string program, string place)
+    async Task Open(string program, string place, string query = "")
     {
         // Each start gets its own profile, so that no earlier window takes over.
         Process.Start(program == "notepad" ? new ProcessStartInfo("notepad.exe", $"\"{note}\"") : new ProcessStartInfo(browsers.First(b => b.Item1 == program).Item2,
-            $"--user-data-dir=\"{Path.Combine(fake, Path.GetRandomFileName())}\" --no-first-run --no-default-browser-check --disable-sync --window-position=20,20 --window-size=900,650 \"file:///{page.Replace('\\', '/')}#{place}\""));
+            $"--user-data-dir=\"{Path.Combine(fake, Path.GetRandomFileName())}\" --no-first-run --no-default-browser-check --disable-sync --window-position=20,20 --window-size=900,650 \"file:///{page.Replace('\\', '/')}{query}#{place}\""));
         await Task.Delay(6000);
     }
     void CloseAll(string program)
@@ -625,6 +628,33 @@ try
         {
             Console.WriteLine("      the text is now: " + Written().Replace("\n", " / "));
             CloseAll("chrome");
+        }
+    });
+
+    await Check("Accept all puts every correction in its own place, also on a busy page", async () =>
+    {
+        foreach (var query in new[] { "", "?busy", "?busy" })
+        {
+            await Open("chrome", "rich", query);
+            try
+            {
+                await Press(ctrl, 0x23);
+                foreach (var line in new[] { "check this out and see how it looks like", "Where I am is not a gooood plac so please help me with this stupi thing yeah?" })
+                {
+                    await Press(enter);
+                    Win32.SendText(line);
+                }
+                await Until(() => IconText().EndsWith(" suggestions") && char.IsDigit(IconText()[0]), 20000);
+                await Task.Delay(6000);
+                await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+                await ClickAt(Find(Overlay("Suggestions")!, "All"));
+                await Until(() => Written() == "Some bold words.\nCheck this out and see how it looks.\nWhere I am is not a good place so please help me with this stupid thing, yeah?", 20000);
+            }
+            finally
+            {
+                Console.WriteLine("      the text is now: " + Written().Replace("\n", " / "));
+                CloseAll("chrome");
+            }
         }
     });
 
