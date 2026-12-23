@@ -99,6 +99,26 @@ internal static partial class Win32
         return GetLastInputInfo(ref info) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - info.Time)) : TimeSpan.Zero;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ThreadWindows
+    {
+        public int Size;
+        public uint Flags;
+        public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public int Left, Top, Right, Bottom;
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "GetGUIThreadInfo")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetThreadWindows(uint thread, ref ThreadWindows info);
+
+    /// <summary>The part of the front window that gets the keyboard, or 0.</summary>
+    public static nint FocusedWindow()
+    {
+        var info = new ThreadWindows { Size = Marshal.SizeOf<ThreadWindows>() };
+        return GetThreadWindows(0, ref info) ? info.Focus : 0;
+    }
+
     public static string ClassName(nint window)
     {
         var name = new StringBuilder(256);

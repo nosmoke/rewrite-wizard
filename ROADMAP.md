@@ -14,7 +14,7 @@ Every idea for Rewrite Wizard, whoever had it. An idea here is not a promise. Fi
 
 - **More languages.** Pick the target language from a list when you translate.
 - **Underlines in the text** for the suggestions while you write. Hard to place correctly in every app, so only once the icon works well.
-- **Suggestions in more apps,** such as Word, Outlook, Slack and Teams.
+- **Suggestions in more apps,** such as Outlook, Slack and Teams.
 
 ### Shortcuts and menu
 

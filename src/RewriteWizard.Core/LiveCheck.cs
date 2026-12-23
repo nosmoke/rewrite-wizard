@@ -151,12 +151,13 @@ public sealed partial class LiveCheck
     }
 
     /// <summary>Finished says that the user went on to the next line.</summary>
+    /// <remarks>Word also uses \f between pages and \a between the cells of a table.</remarks>
     private static IEnumerable<(int Start, string Text, bool Finished)> Lines(string text)
     {
         var start = 0;
         for (var i = 0; i <= text.Length; i++)
         {
-            if (i < text.Length && text[i] is not ('\n' or '\r' or '\v' or '\u2028')) continue;
+            if (i < text.Length && text[i] is not ('\n' or '\r' or '\v' or '\u2028' or '\f' or '\a')) continue;
             if (i > start) yield return (start, text[start..i], i < text.Length);
             start = i + 1;
         }
@@ -269,6 +270,9 @@ public sealed partial class LiveCheck
         }
         return steps[^1] * 2 <= Math.Max(one.Length, other.Length);
     }
+
+    /// <summary>Whether two texts are the same, apart from the kind of quotes, dashes and spaces.</summary>
+    public static bool IsSame(string one, string other) => one.Length == other.Length && Plain(one) == Plain(other);
 
     /// <summary>Curly or straight quotes and special spaces are a matter of taste. The number of spaces is not.</summary>
     private static string Plain(string text) =>

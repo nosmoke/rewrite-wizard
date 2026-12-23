@@ -9,6 +9,7 @@ using System.Drawing.Imaging;
 using System.Windows.Automation;
 using System.Windows.Forms;
 using RewriteWizard.Core;
+using RewriteWizard.DesktopTests;
 using RewriteWizard.Native;
 using RewriteWizard.Services;
 using RewriteWizard.Tests;
@@ -18,6 +19,8 @@ if (Environment.GetEnvironmentVariable("CI") is null)
     Console.Error.WriteLine("Run this on a build machine only (set CI=1 to run it anyway).");
     return 2;
 }
+
+if (args is ["--stand-in", var standIn, var standInFolder]) return StandIn.Run(standIn, standInFolder);
 
 var app = Path.GetFullPath(args[0]);
 var shots = Directory.CreateDirectory(args[1]).FullName;
@@ -662,6 +665,53 @@ try
             }
         }
     });
+
+    foreach (var program in new[] { StandIn.Word, StandIn.WhatsApp })
+    {
+        var chat = program == StandIn.WhatsApp;
+        await Check($"Suggestions work in a window like {(chat ? "WhatsApp's, and never send the message" : "Word's")}", async () =>
+        {
+            Stop();
+            store.Save(new AppSettings { SetupDone = true, Connection = ConnectionKind.ClaudeCode, Updates = UpdateMode.Manual, Theme = ThemeChoice.Light, Suggestions = true, SuggestIn = [program] });
+            Start("--background");
+            File.Delete(sent);
+            using var other = StandIn.Start(program, fake);
+            try
+            {
+                await Until(() => IconText() == "Not checked yet", 20000);
+                await Task.Delay(1000);
+                async Task NextLine()
+                {
+                    if (chat) await Press(shift, enter);
+                    else await Press(enter);
+                }
+                Win32.SendText("check this out and see how it looks like");
+                await NextLine();
+                Win32.SendText("Where I am is not a gooood plac so please help me with this stupi thing yeah?");
+                await NextLine();
+                Win32.SendText("New line with a mistke.");
+                await Until(() => IconText().EndsWith(" suggestions") && char.IsDigit(IconText()[0]), 20000);
+                await Task.Delay(3000);
+                await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+                Shot("suggest-" + program);
+                await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: mistake.")));
+                await Until(() => Written().EndsWith("\nNew line with a mistake."), 5000);
+                await ClickAt(Find(Overlay("Suggestions")!, "All"));
+                await Until(() => Written() == "Check this out and see how it looks.\nWhere I am is not a good place so please help me with this stupid thing, yeah?\nNew line with a mistake.", 20000);
+                await Until(() => IconText() == "Checked, no suggestions", 8000);
+                if (!chat) return;
+                Expect(Title() == "sent 0", "the message was sent");
+                await Press(enter);
+                await Until(() => Title() == "sent 1", 3000);
+            }
+            finally
+            {
+                Shot($"suggest-{program}-end");
+                Console.WriteLine($"      the icon says: {IconText()}, the title is: {Title()}, the text is: {Written().Replace("\n", " / ")}");
+                try { other.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            }
+        });
+    }
 
     await Check("Passwords are never sent, and nothing is sent while suggestions are off", async () =>
     {

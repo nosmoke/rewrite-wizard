@@ -2,6 +2,15 @@
 
 Each release needs a section here, written in plain words. The same text appears on GitHub and in the app, under Settings > What's new.
 
+## 0.10.0
+
+Suggestions in Word and WhatsApp.
+
+### New
+
+- Suggestions while you write now also work in Word and in the WhatsApp app for Windows. Tick them under Settings > Suggestions. Until you do, nothing you write there is read or sent.
+- In WhatsApp, accepting a suggestion only changes the text. It never sends your message.
+
 ## 0.9.1
 
 Suggestions go in the right place, and short lines get better ones.
