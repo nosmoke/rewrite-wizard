@@ -122,7 +122,10 @@ public sealed class AppSettings
             reply.MyStyle = true;
             Actions.Add(reply);
         }
-        ActionsVersion = 1;
+        // The settings file holds a copy of every instruction. One that the user wrote or changed stays.
+        if (ActionsVersion < 2 && Actions.Find(a => a.Id == DefaultActions.ProofreadId && a.Instruction == DefaultActions.OldProofread) is { } proofread)
+            proofread.Instruction = DefaultActions.Create().Single(a => a.Id == DefaultActions.ProofreadId).Instruction;
+        ActionsVersion = 2;
         RepeatShortcut ??= UnlessTaken(DefaultRepeatShortcut, AllTextShortcut);
         AllTextShortcut ??= UnlessTaken(DefaultAllTextShortcut, RepeatShortcut);
         AllTextAction ??= DefaultActions.ProofreadId;

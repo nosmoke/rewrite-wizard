@@ -22,6 +22,8 @@ public class LiveCheckTests
     [InlineData("shop is open", "The shop is open", "shop>The shop")]
     [InlineData("I will go shop today", "I will go to the shop today", "go>go to the")]
     [InlineData("really we agree", "We agree", "really we>We")]
+    [InlineData("This bad English is.", "This is bad English.", "bad English is>is bad English")]
+    [InlineData("i know where is it and i has a dog", "I know where it is and I have a dog", "i>I|is it>it is|i has>I have")]
     [InlineData("alot of work", "a lot of work", "alot>a lot")]
     [InlineData("שלום אני הולכת לבית ספר מחר", "שלום, אני הולכת לבית הספר מחר", "שלום>שלום,|ספר>הספר")]
     [InlineData("It's “fine” as it is", "It’s \"fine\" as it is", "")]
@@ -116,6 +118,93 @@ public class LiveCheckTests
         Assert.Null(new LiveCheck().Next("https://example.com\n4580 1234\n"));
     }
 
+    // What people really wrote, and how it should come out.
+    [Theory]
+    [InlineData("I'm writing amn email here|this is good|I guess good this iss|now look|i cant loook|this is bad stuff|me not understand",
+        "I'm writing an email here.|This is good.|I guess this is good.|Now look.|I can't look.|This is bad stuff.|I don't understand.")]
+    [InlineData("why|why not|no this is not|im checking the roof for a leek|there was no leak in the rooof so it is ok now and i think that it can be handled properly without any probless at all",
+        "Why?|Why not?|No, this is not.|I'm checking the roof for a leak.|There was no leak in the roof, so it is OK now, and I think that it can be handled properly without any problems at all.")]
+    public void Every_line_of_a_real_text_comes_out_as_it_was_answered(string text, string answer)
+    {
+        (text, answer) = (text.Replace('|', '\n') + "\n", answer.Replace('|', '\n') + "\n");
+        var check = new LiveCheck();
+        check.Learn(check.Next(text)!, answer);
+        Assert.Equal(answer, AcceptAll(check, text));
+        Assert.Null(check.Next(answer));
+    }
+
+    private static string AcceptAll(LiveCheck check, string text)
+    {
+        foreach (var s in check.For(text).Reverse()) text = check.Accept(text, s);
+        return text;
+    }
+
+    [Fact]
+    public void A_line_that_was_checked_while_typing_is_checked_again_once_it_is_finished()
+    {
+        var check = new LiveCheck();
+        var text = "i cant loook";
+        var sent = check.Next(text)!;
+        Assert.True(LiveCheck.IsOpen(text, sent));
+        check.Learn(sent, "i can't look", open: true);
+        Assert.Null(check.Next(text));
+
+        text += "\nme not understand";
+        Assert.False(check.WasChecked(text));
+        sent = check.Next(text)!;
+        Assert.Equal("i cant loook\nme not understand", sent);
+        check.Learn(sent, "I can't look.\nme not understand", LiveCheck.IsOpen(text, sent));
+        Assert.Null(check.Next(text));
+        text += "\n";
+        Assert.Equal("me not understand", check.Next(text));
+        Assert.False(LiveCheck.IsOpen(text, "me not understand"));
+        check.Learn("me not understand", "I don't understand.");
+        Assert.Null(check.Next(text));
+        text = AcceptAll(check, text);
+        Assert.Equal("I can't look.\nI don't understand.\n", text);
+        Assert.Null(check.Next(text));
+    }
+
+    [Fact]
+    public void A_whole_sentence_is_not_sent_twice()
+    {
+        var check = new LiveCheck();
+        check.Learn("this is good", "This is good.", open: true);
+        Assert.Null(check.Next("this is good\n"));
+        // An accepted correction isn't sent either, unless it still had no end.
+        Assert.Null(check.Next(AcceptAll(check, "this is good") + "\n"));
+        check.Learn("we wantd to", "we wanted to", open: true);
+        Assert.Equal("We wanted to", check.Next(AcceptAll(check, "we wantd to") + "\n"));
+    }
+
+    [Theory]
+    [InlineData("i cant loook", "i can't look", "I can't look")]
+    [InlineData("i'm here.", "i'm here.", "I'm here.")]
+    [InlineData("why", "why", "Why")]
+    [InlineData("there was no leak in the rooof", "there was no leak in the roof.", "There was no leak in the roof.")]
+    [InlineData("étais là", "étais là.", "Étais là.")]
+    [InlineData("i) one more", "i) one more", "i) one more")]
+    [InlineData("iPhone is here.", "iPhone is here.", "iPhone is here.")]
+    [InlineData("- milk and eggs", "- milk and eggs", "- milk and eggs")]
+    [InlineData("var total = 5;", "var total = 5;", "var total = 5;")]
+    [InlineData("example.com is down.", "example.com is down.", "Example.com is down.")]
+    [InlineData("שלום לכולם", "שלום לכולם", "שלום לכולם")]
+    public void A_line_starts_with_a_capital_even_when_the_answer_does_not(string line, string reply, string expected)
+    {
+        var check = new LiveCheck();
+        check.Learn(line, reply);
+        Assert.Equal(expected, AcceptAll(check, line));
+    }
+
+    [Fact]
+    public void Only_a_line_that_is_still_being_typed_may_stay_unfinished()
+    {
+        var settings = new AppSettings().Normalize();
+        Assert.Contains("still be typing", LiveCheck.Request(settings, "some text", open: true).User);
+        Assert.DoesNotContain("still be typing", LiveCheck.Request(settings, "some text").User);
+        Assert.True(LiveCheck.Request(settings, "some text").Careful);
+    }
+
     [Fact]
     public void It_is_known_whether_a_text_was_checked()
     {
@@ -134,7 +223,7 @@ public class LiveCheckTests
     public void The_request_asks_for_capitals_punctuation_and_grammar()
     {
         var request = LiveCheck.Request(new AppSettings().Normalize(), "some text").User;
-        foreach (var kind in new[] { "spelling", "grammar", "punctuation", "capital letters", "spaces" }) Assert.Contains(kind, request);
+        foreach (var kind in new[] { "spelling", "grammar", "word order", "punctuation", "capital letters", "spaces" }) Assert.Contains(kind, request);
     }
 
     [Fact]

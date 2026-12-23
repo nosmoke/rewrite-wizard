@@ -58,6 +58,7 @@ File.WriteAllText(Path.Combine(fake, "fake.ps1"), """
     $result = if ($body -cmatch '(?m)^(trying|I.m  not|Why am|this is a|what is it|hello|testing 123)') {
         $body.Replace('trying to', 'Trying to').Replace('to do here', 'to do here.').Replace('this is a mistake oh dear', 'This is a mistake, oh dear.').Replace('what is it', 'What is it?').Replace('hello', 'Hello.').Replace('testing 123', 'Testing 123.')
     } elseif ($body.Contains('mistke')) { $body.Replace('mistke', 'mistake') } else { "+ $body" }
+    if ($body.Contains('loook')) { $result = $body.Replace('i cant loook', $(if ($text.Contains('still be typing')) { "i can't look" } else { "I can't look." })) }
     $change = [regex]::Match($text, '(?s)<change_request>\n(.*)\n</change_request>')
     if ($change.Success) { $result = $change.Groups[1].Value + " " + [regex]::Match($text, '(?s)<previous_result>\n(.*)\n</previous_result>').Groups[1].Value }
     Start-Sleep -Milliseconds 600
@@ -598,6 +599,30 @@ try
         finally
         {
             Shot("suggest-small-mistakes-end");
+            Console.WriteLine("      the text is now: " + Written().Replace("\n", " / "));
+            CloseAll("chrome");
+        }
+    });
+
+    await Check("A line that was checked while typing is checked again after Enter", async () =>
+    {
+        await Open("chrome", "rich");
+        try
+        {
+            await Press(ctrl, 0x23);
+            await Press(enter);
+            Win32.SendText("i cant loook");
+            await Until(() => IconText().EndsWith("suggestion"), 15000);
+            File.Delete(sent);
+            await Press(enter);
+            await Until(() => File.Exists(sent), 15000);
+            await Task.Delay(3000);
+            await ClickAt(Find(Overlay("Rewrite Wizard suggestions")!, "Open"));
+            await ClickAt(Overlay("Suggestions")!.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, "Accept: I can't look.")));
+            await Until(() => Written() == "Some bold words.\nI can't look.", 5000);
+        }
+        finally
+        {
             Console.WriteLine("      the text is now: " + Written().Replace("\n", " / "));
             CloseAll("chrome");
         }

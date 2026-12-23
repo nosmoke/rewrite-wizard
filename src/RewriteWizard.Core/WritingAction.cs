@@ -37,14 +37,20 @@ public static class DefaultActions
 
     private const string KeepLanguage = "Write in the same language as the original text.";
 
+    /// <summary>The usual text before 0.9.0. It kept the wording so strictly that broken sentences stayed broken.</summary>
+    internal const string OldProofread = "Correct spelling, grammar and punctuation. Change nothing else: keep the wording, tone, formatting "
+        + "and line breaks. " + KeepLanguage;
+
     public static List<WritingAction> Create() =>
     [
         new()
         {
             Id = "proofread", Name = "Proofread", Shortcut = "Ctrl+Shift+1",
             Output = OutputMode.Replace, Model = ModelChoice.Quick,
-            Instruction = "Correct spelling, grammar and punctuation. Change nothing else: keep the wording, tone, "
-                + $"formatting and line breaks. {KeepLanguage}",
+            Instruction = "Correct every mistake in spelling, grammar, word order, punctuation, capital letters and spaces. Where a "
+                + "sentence is broken, repair it with as few changes as possible, also when that means moving, adding or replacing "
+                + "words. Leave sentences that are already correct exactly as they are, and keep the meaning, tone, formatting and "
+                + $"line breaks. {KeepLanguage}",
         },
         new()
         {

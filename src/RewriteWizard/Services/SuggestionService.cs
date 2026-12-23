@@ -15,7 +15,7 @@ internal sealed record SuggestionView(Rect Box, nint Window, IReadOnlyList<Sugge
 /// Follows the text box that the user writes in, through the same Windows feature that screen readers use, and asks for corrections when
 /// they pause. Works only in the apps that the user chose. Nothing that it reads is stored or logged.
 /// </summary>
-internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<string>> ask, Func<string, AiRequest> request) : IDisposable
+internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<string>> ask, Func<string, bool, AiRequest> request) : IDisposable
 {
     /// <summary>The apps to choose from, by the name of their program.</summary>
     public static (string Id, string Name)[] Apps => [("chrome", "Chrome"), ("msedge", "Edge"), ("notepad", Tr("Notepad"))];
@@ -143,7 +143,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             // A page can fill its empty text box a moment after the user goes there. What the user typed or pasted that quickly still counts.
             if (now - _entered < Settling && _wasEmpty && Win32.SinceLastInput() > now - _entered) _check.Enter(text);
         }
-        if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, stop);
+        if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, LiveCheck.IsOpen(text, next), stop);
         Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _check.WasChecked(text), _problem));
     }
 
@@ -153,14 +153,14 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         catch (ElementNotAvailableException) { return false; }
     }
 
-    private void Ask(string text, CancellationToken stop)
+    private void Ask(string text, bool open, CancellationToken stop)
     {
         _checking = true;
         _ = Task.Run(async () =>
         {
             string? reply = null, problem = null;
             var wait = Between;
-            try { reply = await ask(request(text), stop); }
+            try { reply = await ask(request(text, open), stop); }
             // A reached limit takes a while to pass.
             catch (AiException e) { (problem, wait) = (e.Message, TimeSpan.FromMinutes(e.Link is null ? 1 : 10)); }
             catch (OperationCanceledException) { }
@@ -168,7 +168,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             Do(() =>
             {
                 (_checking, _problem, _notBefore) = (false, problem, DateTime.UtcNow + wait);
-                if (reply is not null) _check.Learn(text, reply);
+                if (reply is not null) _check.Learn(text, reply, open);
             });
         }, CancellationToken.None);
     }
