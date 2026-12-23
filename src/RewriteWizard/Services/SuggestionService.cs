@@ -29,11 +29,12 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private readonly LiveCheck _check = new();
     private CancellationTokenSource? _stop;
     private HashSet<string> _apps = [];
-    private AutomationElement? _box, _other;
+    private AutomationElement? _box, _other, _left;
     private TextPattern? _pattern;
     private string _text = "";
     private DateTime _entered, _changed, _notBefore;
-    private bool _checking;
+    private bool _checking, _wasEmpty;
+    private int _failures;
     private string? _problem;
     private (uint Id, string Name) _process;
 
@@ -87,9 +88,13 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             {
                 while (_todo.TryDequeue(out var action)) action();
                 Look(stop);
+                _failures = 0;
             }
             // It answers with many kinds of errors, and none of them may close Rewrite Wizard.
-            catch (Exception) { Leave(); }
+            catch (Exception)
+            {
+                if (++_failures >= 3) Leave();
+            }
             _wake.WaitOne(300);
         }
         Leave();
@@ -98,7 +103,7 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
     private void Leave()
     {
         if (_box is null) return;
-        (_box, _pattern, _text) = (null, null, "");
+        (_left, _box, _pattern, _text) = (_box, null, null, "");
         Changed?.Invoke(null);
     }
 
@@ -122,7 +127,9 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
             (_box, _pattern, _other) = (focused, pattern, null);
             _text = Read(pattern) ?? "";
             _entered = _changed = DateTime.UtcNow;
-            _check.Enter(_text);
+            _wasEmpty = string.IsNullOrWhiteSpace(_text);
+            // Coming back to the same box is no new start: what was written there may still need a check.
+            if (_left is null || !IsSame(focused, _left)) _check.Enter(_text);
         }
         if (Read(_pattern!) is not { } text)
         {
@@ -133,11 +140,17 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         if (text != _text)
         {
             (_text, _changed) = (text, now);
-            // A page can fill its text box a moment after the user goes there.
-            if (now - _entered < Settling) _check.Enter(text);
+            // A page can fill its empty text box a moment after the user goes there. What the user typed or pasted that quickly still counts.
+            if (now - _entered < Settling && _wasEmpty && Win32.SinceLastInput() > now - _entered) _check.Enter(text);
         }
         if (!_checking && now >= _notBefore && now - _changed >= Pause && _check.Next(text) is { } next) Ask(next, stop);
         Changed?.Invoke(new(_box.Current.BoundingRectangle, window, _check.For(text), _checking, _check.Waiting(text), _problem));
+    }
+
+    private static bool IsSame(AutomationElement one, AutomationElement other)
+    {
+        try { return Automation.Compare(one, other); }
+        catch (ElementNotAvailableException) { return false; }
     }
 
     private void Ask(string text, CancellationToken stop)
@@ -206,21 +219,42 @@ internal sealed class SuggestionService(Func<AiRequest, CancellationToken, Task<
         // From the end, so that the places of the others stay right.
         foreach (var suggestion in suggestions.OrderByDescending(s => s.Start))
         {
-            if (_pattern is null || Read(_pattern) is not { } text || !_check.For(text).Contains(suggestion)) return;
-            if (Find(_pattern, text, suggestion) is not { } range)
+            // An app that is still busy with the last correction can refuse to answer for a moment.
+            for (var attempt = 1; ; attempt++)
             {
-                _problem = Tr("This text box does not let other apps change it. You can still type the correction yourself.");
-                return;
+                try
+                {
+                    if (!Put(suggestion, window)) return;
+                    break;
+                }
+                catch (Exception) when (attempt < 4) { Thread.Sleep(100); }
             }
-            range.Select();
-            Thread.Sleep(30);
-            if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return;
-            var expected = _check.Accept(text, suggestion);
-            for (var waited = 0; waited < 1000 && Read(_pattern) != expected; waited += 25) Thread.Sleep(25);
-            _text = expected;
-            _changed = DateTime.UtcNow;
         }
         _problem = null;
+    }
+
+    /// <summary>Returns false when the text is no longer what the suggestion was made for, or can't be changed.</summary>
+    private bool Put(Suggestion suggestion, nint window)
+    {
+        if (_pattern is null || Read(_pattern) is not { } text || !_check.For(text).Contains(suggestion)) return false;
+        if (Find(_pattern, text, suggestion) is not { } range)
+        {
+            _problem = Tr("This text box does not let other apps change it. You can still type the correction yourself.");
+            return false;
+        }
+        range.Select();
+        Thread.Sleep(30);
+        if (Win32.GetForegroundWindow() != window || !Win32.SendText(suggestion.New)) return false;
+        var expected = _check.Accept(text, suggestion);
+        (_text, _changed) = (expected, DateTime.UtcNow);
+        for (var waited = 0; waited < 1000 && !Shows(expected); waited += 25) Thread.Sleep(25);
+        return true;
+    }
+
+    private bool Shows(string text)
+    {
+        try { return Read(_pattern!) == text; }
+        catch (Exception) { return false; } // Not yet.
     }
 
     private static TextPatternRange? Find(TextPattern pattern, string text, Suggestion suggestion)

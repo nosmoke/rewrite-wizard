@@ -535,6 +535,7 @@ try
                 Expect(!File.Exists(sent), "the corrected paragraph was sent again");
                 await ClickAt(Find(Overlay("Suggestions")!, "CheckAll"));
                 await Until(() => IconText() == "2 suggestions", 15000);
+                await Task.Delay(500); // The list grows, which moves its buttons.
                 await ClickAt(Find(Overlay("Suggestions")!, "All"));
                 await Until(() => Written() == "Old words with a mistake.\nNew line with a mistake and mistake.", 5000);
                 await Until(() => IconText() == "No suggestions", 5000);
@@ -542,8 +543,9 @@ try
             }
             finally
             {
-                Console.WriteLine($"      the icon says: {IconText()}");
-                CloseAll(program);
+                Shot($"suggest-{program}-end");
+                try { Console.WriteLine($"      the icon says: {IconText()}, the text is: {Written().Replace("\n", " / ")}"); }
+                finally { CloseAll(program); }
             }
             await Until(() => Overlay("Rewrite Wizard suggestions") is not { Current.IsOffscreen: false }, 5000);
         });
@@ -731,6 +733,8 @@ return failures == 0 ? 0 : 1;
 
 async Task Check(string name, Func<Task> run)
 {
+    // For repeating a few checks while working on them.
+    if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !name.Contains(only)) return;
     try
     {
         await run();
